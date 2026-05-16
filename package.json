@@ -1,0 +1,44 @@
+{
+  "name": "ecommerce-platform",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "test": "turbo test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check-types": "turbo check-types",
+    "dev:web": "turbo -F web dev",
+    "dev:admin": "turbo -F admin dev",
+    "dev:server": "turbo -F server dev",
+    "db:push": "turbo -F @ecommerce-platform/db db:push",
+    "db:studio": "turbo -F @ecommerce-platform/db db:studio",
+    "db:generate": "turbo -F @ecommerce-platform/db db:generate",
+    "db:migrate": "turbo -F @ecommerce-platform/db db:migrate"
+  },
+  "dependencies": {
+    "@ecommerce-platform/env": "workspace:*",
+    "dotenv": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@ecommerce-platform/config": "workspace:*",
+    "@eslint/js": "^9.39.2",
+    "@types/bun": "catalog:",
+    "eslint": "^9.39.2",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "globals": "^16.5.0",
+    "prettier": "^3.7.4",
+    "turbo": "^2.8.12",
+    "typescript-eslint": "^8.49.0",
+    "typescript": "catalog:"
+  },
+  "packageManager": "pnpm@10.32.1"
+}
