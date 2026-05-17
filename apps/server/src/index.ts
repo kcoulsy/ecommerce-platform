@@ -1,23 +1,37 @@
 import { auth } from "@ecommerce-platform/auth";
 import { env } from "@ecommerce-platform/env/server";
-import { Hono } from "hono";
+import { OpenAPIHono } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
+import { errorResponse } from "./lib/api-error";
+import { productRoutes } from "./modules/products/routes";
 
-const app = new Hono();
+const app = new OpenAPIHono();
 
 app.use(logger());
 app.use(
   "/*",
   cors({
     origin: env.CORS_ORIGIN,
-    allowMethods: ["GET", "POST", "OPTIONS"],
+    allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization"],
     credentials: true,
   }),
 );
 
+app.onError((error, c) => errorResponse(c, error));
+
 app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+app.route("/v1", productRoutes);
+
+app.doc("/doc", {
+  openapi: "3.0.0",
+  info: {
+    version: "1.0.0",
+    title: "Ecommerce Platform API",
+  },
+});
 
 app.get("/", (c) => {
   return c.text("OK");

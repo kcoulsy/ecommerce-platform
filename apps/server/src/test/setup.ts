@@ -1,0 +1,116 @@
+import { afterAll, mock } from "bun:test";
+import { Database } from "bun:sqlite";
+import { existsSync, mkdirSync, readFileSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { resolve } from "node:path";
+
+const databaseDirectory = resolve(tmpdir(), "ecommerce-platform-tests");
+export const databasePath = resolve(
+  databaseDirectory,
+  `ecommerce-product-routes-${crypto.randomUUID()}.sqlite`,
+);
+
+if (!existsSync(databaseDirectory)) {
+  mkdirSync(databaseDirectory, { recursive: true });
+}
+
+process.env.DATABASE_URL = `file:${databasePath}`;
+process.env.BETTER_AUTH_SECRET = "test-secret-with-at-least-thirty-two-chars";
+process.env.BETTER_AUTH_URL = "http://localhost:3000";
+process.env.CORS_ORIGIN = "http://localhost:3001";
+process.env.NODE_ENV = "test";
+
+mock.module("@ecommerce-platform/auth", () => ({
+  auth: {
+    api: {
+      getSession: async ({ headers }: { headers: Headers }) => {
+        const id = headers.get("x-test-user-id");
+
+        return id ? { user: { id } } : null;
+      },
+    },
+    handler: () => new Response("OK"),
+  },
+}));
+
+function migrateDatabase() {
+  const sqlite = new Database(databasePath);
+  sqlite.exec("PRAGMA foreign_keys = ON");
+
+  const migrationPath = resolve(
+    import.meta.dir,
+    "../../../../packages/db/src/migrations/0000_new_squadron_supreme.sql",
+  );
+  const migrationSql = readFileSync(migrationPath, "utf8")
+    .split("--> statement-breakpoint")
+    .map((statement) => statement.trim())
+    .filter(Boolean)
+    .join(";\n");
+
+  sqlite.exec(migrationSql);
+  sqlite.close();
+}
+
+if (existsSync(databasePath)) {
+  unlinkSync(databasePath);
+}
+
+migrateDatabase();
+
+export const { default: app } = await import("../index");
+export const { db } = await import("@ecommerce-platform/db");
+export const schema = await import("@ecommerce-platform/db/schema");
+
+async function seedUsers() {
+  await db.insert(schema.user).values([
+    {
+      id: "admin-user",
+      name: "Admin User",
+      email: "admin@example.com",
+      emailVerified: true,
+      role: "admin",
+    },
+    {
+      id: "customer-user",
+      name: "Customer User",
+      email: "customer@example.com",
+      emailVerified: true,
+      role: "customer",
+    },
+  ]);
+}
+
+async function clearDatabase() {
+  await db.delete(schema.variantAttributeValues);
+  await db.delete(schema.variantInventory);
+  await db.delete(schema.variants);
+  await db.delete(schema.productMedia);
+  await db.delete(schema.productAttributes);
+  await db.delete(schema.productCategories);
+  await db.delete(schema.productCollections);
+  await db.delete(schema.searchIndexJobs);
+  await db.delete(schema.products);
+  await db.delete(schema.attributeOptions);
+  await db.delete(schema.attributes);
+  await db.delete(schema.categories);
+  await db.delete(schema.collections);
+  await db.delete(schema.session);
+  await db.delete(schema.account);
+  await db.delete(schema.verification);
+  await db.delete(schema.user);
+}
+
+export async function resetTestDatabase() {
+  await clearDatabase();
+  await seedUsers();
+}
+
+afterAll(() => {
+  try {
+    if (existsSync(databasePath)) {
+      unlinkSync(databasePath);
+    }
+  } catch {
+    // The Drizzle SQLite handle may still be closing on Windows.
+  }
+});

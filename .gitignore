@@ -44,6 +44,7 @@ docs/
 # Testing
 coverage
 .nyc_output
+apps/*.sqlite
 
 # Misc
 *.tgz

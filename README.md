@@ -11,7 +11,7 @@ This project was created with [Better-T-Stack](https://github.com/AmanVarshney01
 - **Hono** - Lightweight, performant server framework
 - **Bun** - Runtime environment
 - **Drizzle** - TypeScript-first ORM
-- **PostgreSQL** - Database engine
+- **SQLite** - Database engine
 - **Authentication** - Better-Auth
 - **Turborepo** - Optimized monorepo build system
 
@@ -25,12 +25,11 @@ pnpm install
 
 ## Database Setup
 
-This project uses PostgreSQL with Drizzle ORM.
+This project uses SQLite with Drizzle ORM.
 
-1. Make sure you have a PostgreSQL database set up.
-2. Update your `apps/server/.env` file with your PostgreSQL connection details.
+1. Update your `apps/server/.env` file with your SQLite database file path if needed. The default is `DATABASE_URL=file:./sqlite.db`.
 
-3. Apply the schema to your database:
+2. Apply the schema to your database:
 
 ```bash
 pnpm run db:push
@@ -83,6 +82,10 @@ ecommerce-platform/
 │   ├── auth/        # Authentication configuration & logic
 │   └── db/          # Database schema & queries
 ```
+
+## Product and Architecture Docs
+
+The ecommerce product plan has been expanded into focused planning documents in [`docs/`](./docs/README.md).
 
 ## Available Scripts
 

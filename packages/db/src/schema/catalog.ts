@@ -1,0 +1,380 @@
+import { relations } from "drizzle-orm";
+import { integer, index, text, sqliteTable, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
+const boolean = (name: string) => integer(name, { mode: "boolean" });
+
+export const products = sqliteTable(
+  "products",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    description: text("description"),
+    status: text("status").default("draft").notNull(),
+    seoTitle: text("seo_title"),
+    seoDescription: text("seo_description"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("products_slug_idx").on(table.slug),
+    index("products_status_created_at_idx").on(table.status, table.createdAt),
+  ],
+);
+
+export const productMedia = sqliteTable(
+  "product_media",
+  {
+    id: text("id").primaryKey(),
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    alt: text("alt"),
+    sortOrder: integer("sort_order").default(0).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("product_media_product_id_idx").on(table.productId)],
+);
+
+export const attributes = sqliteTable(
+  "attributes",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [uniqueIndex("attributes_slug_idx").on(table.slug)],
+);
+
+export const attributeOptions = sqliteTable(
+  "attribute_options",
+  {
+    id: text("id").primaryKey(),
+    attributeId: text("attribute_id")
+      .notNull()
+      .references(() => attributes.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    sortOrder: integer("sort_order").default(0).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("attribute_options_attribute_id_idx").on(table.attributeId),
+    uniqueIndex("attribute_options_attribute_slug_idx").on(table.attributeId, table.slug),
+  ],
+);
+
+export const productAttributes = sqliteTable(
+  "product_attributes",
+  {
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    attributeId: text("attribute_id")
+      .notNull()
+      .references(() => attributes.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    uniqueIndex("product_attributes_product_attribute_idx").on(table.productId, table.attributeId),
+  ],
+);
+
+export const variants = sqliteTable(
+  "variants",
+  {
+    id: text("id").primaryKey(),
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    sku: text("sku").notNull(),
+    price: integer("price").notNull(),
+    compareAtPrice: integer("compare_at_price"),
+    currency: text("currency").default("USD").notNull(),
+    inventoryPolicy: text("inventory_policy").default("deny_when_out_of_stock").notNull(),
+    weightGrams: integer("weight_grams"),
+    dimensions: text("dimensions", { mode: "json" }).$type<{
+      width?: number;
+      height?: number;
+      depth?: number;
+      unit?: string;
+    }>(),
+    mediaUrl: text("media_url"),
+    active: boolean("active").default(true).notNull(),
+    attributeSignature: text("attribute_signature").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("variants_sku_idx").on(table.sku),
+    index("variants_product_id_idx").on(table.productId),
+    uniqueIndex("variants_product_attribute_signature_idx").on(
+      table.productId,
+      table.attributeSignature,
+    ),
+  ],
+);
+
+export const variantAttributeValues = sqliteTable(
+  "variant_attribute_values",
+  {
+    variantId: text("variant_id")
+      .notNull()
+      .references(() => variants.id, { onDelete: "cascade" }),
+    attributeId: text("attribute_id")
+      .notNull()
+      .references(() => attributes.id, { onDelete: "cascade" }),
+    optionId: text("option_id")
+      .notNull()
+      .references(() => attributeOptions.id, { onDelete: "restrict" }),
+  },
+  (table) => [
+    uniqueIndex("variant_attribute_values_variant_attribute_idx").on(
+      table.variantId,
+      table.attributeId,
+    ),
+    index("variant_attribute_values_option_id_idx").on(table.optionId),
+  ],
+);
+
+export const variantInventory = sqliteTable("variant_inventory", {
+  variantId: text("variant_id")
+    .primaryKey()
+    .references(() => variants.id, { onDelete: "cascade" }),
+  quantityOnHand: integer("quantity_on_hand").default(0).notNull(),
+  quantityReserved: integer("quantity_reserved").default(0).notNull(),
+  inventoryPolicy: text("inventory_policy").default("deny_when_out_of_stock").notNull(),
+  lowStockThreshold: integer("low_stock_threshold").default(0).notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull(),
+});
+
+export const categories = sqliteTable(
+  "categories",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    parentId: text("parent_id"),
+    sortOrder: integer("sort_order").default(0).notNull(),
+    seoTitle: text("seo_title"),
+    seoDescription: text("seo_description"),
+    active: boolean("active").default(true).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("categories_slug_idx").on(table.slug),
+    index("categories_parent_id_idx").on(table.parentId),
+  ],
+);
+
+export const productCategories = sqliteTable(
+  "product_categories",
+  {
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    sortOrder: integer("sort_order").default(0).notNull(),
+  },
+  (table) => [
+    uniqueIndex("product_categories_product_category_idx").on(table.productId, table.categoryId),
+    index("product_categories_category_id_idx").on(table.categoryId),
+  ],
+);
+
+export const collections = sqliteTable(
+  "collections",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    description: text("description"),
+    sortOrder: integer("sort_order").default(0).notNull(),
+    active: boolean("active").default(true).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [uniqueIndex("collections_slug_idx").on(table.slug)],
+);
+
+export const productCollections = sqliteTable(
+  "product_collections",
+  {
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    collectionId: text("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    sortOrder: integer("sort_order").default(0).notNull(),
+  },
+  (table) => [
+    uniqueIndex("product_collections_product_collection_idx").on(
+      table.productId,
+      table.collectionId,
+    ),
+    index("product_collections_collection_id_idx").on(table.collectionId),
+  ],
+);
+
+export const searchIndexJobs = sqliteTable(
+  "search_index_jobs",
+  {
+    id: text("id").primaryKey(),
+    jobType: text("job_type").notNull(),
+    relatedProductId: text("related_product_id").references(() => products.id, {
+      onDelete: "set null",
+    }),
+    relatedVariantId: text("related_variant_id").references(() => variants.id, {
+      onDelete: "set null",
+    }),
+    status: text("status").default("pending").notNull(),
+    attemptCount: integer("attempt_count").default(0).notNull(),
+    errorMessage: text("error_message"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("search_index_jobs_status_idx").on(table.status),
+    index("search_index_jobs_related_product_id_idx").on(table.relatedProductId),
+  ],
+);
+
+export const productsRelations = relations(products, ({ many }) => ({
+  media: many(productMedia),
+  variants: many(variants),
+  productAttributes: many(productAttributes),
+  productCategories: many(productCategories),
+  productCollections: many(productCollections),
+}));
+
+export const productMediaRelations = relations(productMedia, ({ one }) => ({
+  product: one(products, {
+    fields: [productMedia.productId],
+    references: [products.id],
+  }),
+}));
+
+export const attributesRelations = relations(attributes, ({ many }) => ({
+  options: many(attributeOptions),
+  productAttributes: many(productAttributes),
+  variantAttributeValues: many(variantAttributeValues),
+}));
+
+export const attributeOptionsRelations = relations(attributeOptions, ({ one, many }) => ({
+  attribute: one(attributes, {
+    fields: [attributeOptions.attributeId],
+    references: [attributes.id],
+  }),
+  variantAttributeValues: many(variantAttributeValues),
+}));
+
+export const productAttributesRelations = relations(productAttributes, ({ one }) => ({
+  product: one(products, {
+    fields: [productAttributes.productId],
+    references: [products.id],
+  }),
+  attribute: one(attributes, {
+    fields: [productAttributes.attributeId],
+    references: [attributes.id],
+  }),
+}));
+
+export const variantsRelations = relations(variants, ({ one, many }) => ({
+  product: one(products, {
+    fields: [variants.productId],
+    references: [products.id],
+  }),
+  attributeValues: many(variantAttributeValues),
+  inventory: one(variantInventory, {
+    fields: [variants.id],
+    references: [variantInventory.variantId],
+  }),
+}));
+
+export const variantAttributeValuesRelations = relations(variantAttributeValues, ({ one }) => ({
+  variant: one(variants, {
+    fields: [variantAttributeValues.variantId],
+    references: [variants.id],
+  }),
+  attribute: one(attributes, {
+    fields: [variantAttributeValues.attributeId],
+    references: [attributes.id],
+  }),
+  option: one(attributeOptions, {
+    fields: [variantAttributeValues.optionId],
+    references: [attributeOptions.id],
+  }),
+}));
+
+export const variantInventoryRelations = relations(variantInventory, ({ one }) => ({
+  variant: one(variants, {
+    fields: [variantInventory.variantId],
+    references: [variants.id],
+  }),
+}));
+
+export const categoriesRelations = relations(categories, ({ one, many }) => ({
+  parent: one(categories, {
+    fields: [categories.parentId],
+    references: [categories.id],
+  }),
+  productCategories: many(productCategories),
+}));
+
+export const productCategoriesRelations = relations(productCategories, ({ one }) => ({
+  product: one(products, {
+    fields: [productCategories.productId],
+    references: [products.id],
+  }),
+  category: one(categories, {
+    fields: [productCategories.categoryId],
+    references: [categories.id],
+  }),
+}));
+
+export const collectionsRelations = relations(collections, ({ many }) => ({
+  productCollections: many(productCollections),
+}));
+
+export const productCollectionsRelations = relations(productCollections, ({ one }) => ({
+  product: one(products, {
+    fields: [productCollections.productId],
+    references: [products.id],
+  }),
+  collection: one(collections, {
+    fields: [productCollections.collectionId],
+    references: [collections.id],
+  }),
+}));
