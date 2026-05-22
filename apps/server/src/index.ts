@@ -4,6 +4,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { errorResponse } from "./lib/api-error";
+import { customerRoutes } from "./modules/customers";
 import { inventoryRoutes } from "./modules/inventory";
 import { productRoutes } from "./modules/products/routes";
 
@@ -26,6 +27,7 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 app.route("/v1", productRoutes);
 app.route("/v1", inventoryRoutes);
+app.route("/v1", customerRoutes);
 
 app.doc("/doc", {
   openapi: "3.0.0",
