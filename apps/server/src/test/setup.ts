@@ -85,6 +85,8 @@ async function seedUsers() {
 }
 
 async function clearDatabase() {
+  await db.delete(schema.cartItems);
+  await db.delete(schema.carts);
   await db.delete(schema.inventoryAdjustments);
   await db.delete(schema.inventoryReservations);
   await db.delete(schema.customerAddresses);

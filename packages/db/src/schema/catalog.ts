@@ -1,5 +1,6 @@
 import { relations } from "drizzle-orm";
 import { integer, index, text, sqliteTable, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { user } from "./auth";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 const boolean = (name: string) => integer(name, { mode: "boolean" });
@@ -318,6 +319,77 @@ export const searchIndexJobs = sqliteTable(
   ],
 );
 
+export const carts = sqliteTable(
+  "carts",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    status: text("status").default("active").notNull(),
+    currency: text("currency").default("USD").notNull(),
+    couponCode: text("coupon_code"),
+    shippingAddress: text("shipping_address", { mode: "json" }).$type<{
+      name?: string;
+      line1?: string;
+      line2?: string;
+      city?: string;
+      region?: string;
+      postalCode?: string;
+      country?: string;
+      phone?: string;
+    }>(),
+    shippingMethod: text("shipping_method", { mode: "json" }).$type<{
+      id?: string;
+      name?: string;
+      description?: string;
+    }>(),
+    subtotal: integer("subtotal").default(0).notNull(),
+    discountTotal: integer("discount_total").default(0).notNull(),
+    shippingTotal: integer("shipping_total").default(0).notNull(),
+    taxTotal: integer("tax_total").default(0).notNull(),
+    total: integer("total").default(0).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("carts_user_status_idx").on(table.userId, table.status),
+    index("carts_status_updated_at_idx").on(table.status, table.updatedAt),
+  ],
+);
+
+export const cartItems = sqliteTable(
+  "cart_items",
+  {
+    id: text("id").primaryKey(),
+    cartId: text("cart_id")
+      .notNull()
+      .references(() => carts.id, { onDelete: "cascade" }),
+    variantId: text("variant_id")
+      .notNull()
+      .references(() => variants.id, { onDelete: "restrict" }),
+    quantity: integer("quantity").notNull(),
+    unitPrice: integer("unit_price").notNull(),
+    currency: text("currency").notNull(),
+    productName: text("product_name").notNull(),
+    productSlug: text("product_slug").notNull(),
+    variantSku: text("variant_sku").notNull(),
+    variantTitle: text("variant_title").notNull(),
+    imageUrl: text("image_url"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("cart_items_cart_variant_idx").on(table.cartId, table.variantId),
+    index("cart_items_cart_id_idx").on(table.cartId),
+    index("cart_items_variant_id_idx").on(table.variantId),
+  ],
+);
+
 export const productsRelations = relations(products, ({ many }) => ({
   media: many(productMedia),
   variants: many(variants),
@@ -364,6 +436,7 @@ export const variantsRelations = relations(variants, ({ one, many }) => ({
     references: [products.id],
   }),
   attributeValues: many(variantAttributeValues),
+  cartItems: many(cartItems),
   inventory: one(variantInventory, {
     fields: [variants.id],
     references: [variantInventory.variantId],
@@ -437,5 +510,24 @@ export const productCollectionsRelations = relations(productCollections, ({ one 
   collection: one(collections, {
     fields: [productCollections.collectionId],
     references: [collections.id],
+  }),
+}));
+
+export const cartsRelations = relations(carts, ({ one, many }) => ({
+  user: one(user, {
+    fields: [carts.userId],
+    references: [user.id],
+  }),
+  items: many(cartItems),
+}));
+
+export const cartItemsRelations = relations(cartItems, ({ one }) => ({
+  cart: one(carts, {
+    fields: [cartItems.cartId],
+    references: [carts.id],
+  }),
+  variant: one(variants, {
+    fields: [cartItems.variantId],
+    references: [variants.id],
   }),
 }));
