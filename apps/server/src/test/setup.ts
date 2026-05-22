@@ -1,6 +1,6 @@
 import { afterAll, mock } from "bun:test";
 import { Database } from "bun:sqlite";
-import { existsSync, mkdirSync, readFileSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 
@@ -37,17 +37,21 @@ function migrateDatabase() {
   const sqlite = new Database(databasePath);
   sqlite.exec("PRAGMA foreign_keys = ON");
 
-  const migrationPath = resolve(
-    import.meta.dir,
-    "../../../../packages/db/src/migrations/0000_new_squadron_supreme.sql",
-  );
-  const migrationSql = readFileSync(migrationPath, "utf8")
-    .split("--> statement-breakpoint")
-    .map((statement) => statement.trim())
-    .filter(Boolean)
-    .join(";\n");
+  const migrationsDirectory = resolve(import.meta.dir, "../../../../packages/db/src/migrations");
+  const migrationFiles = readdirSync(migrationsDirectory)
+    .filter((file) => file.endsWith(".sql"))
+    .sort();
 
-  sqlite.exec(migrationSql);
+  for (const migrationFile of migrationFiles) {
+    const migrationSql = readFileSync(resolve(migrationsDirectory, migrationFile), "utf8")
+      .split("--> statement-breakpoint")
+      .map((statement) => statement.trim())
+      .filter(Boolean)
+      .join(";\n");
+
+    sqlite.exec(migrationSql);
+  }
+
   sqlite.close();
 }
 
@@ -81,6 +85,8 @@ async function seedUsers() {
 }
 
 async function clearDatabase() {
+  await db.delete(schema.inventoryAdjustments);
+  await db.delete(schema.inventoryReservations);
   await db.delete(schema.variantAttributeValues);
   await db.delete(schema.variantInventory);
   await db.delete(schema.variants);

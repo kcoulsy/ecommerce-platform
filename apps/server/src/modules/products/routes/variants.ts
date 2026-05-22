@@ -1,12 +1,11 @@
 ﻿import { OpenAPIHono, z } from "@hono/zod-openapi";
-import { mapInventory, mapProduct, mapVariant } from "../mappers";
+import { mapProduct, mapVariant } from "../mappers";
 import { createVariant } from "../mutations/create-variant";
 import { deactivateVariant } from "../mutations/deactivate-variant";
-import { updateVariantInventory } from "../mutations/update-variant-inventory";
 import { updateVariant } from "../mutations/update-variant";
 import { listProductVariants } from "../queries/list-product-variants";
 import { createRoute, dataResponseSchema, jsonBody, jsonContent, jsonValidator } from "./helpers";
-import { createVariantSchema, updateVariantInventorySchema, updateVariantSchema } from "./schemas";
+import { createVariantSchema, updateVariantSchema } from "./schemas";
 
 const productIdParamsSchema = z.object({
   productId: z
@@ -115,31 +114,5 @@ variantRoutes.openapi(
     const product = await deactivateVariant(c.req.valid("param").variantId);
 
     return c.json({ data: mapProduct(product) }, 200);
-  },
-);
-
-variantRoutes.openapi(
-  createRoute({
-    method: "patch",
-    path: "/admin/variants/{variantId}/inventory",
-    middleware: jsonValidator(updateVariantInventorySchema),
-    request: {
-      params: variantIdParamsSchema,
-      body: jsonBody(updateVariantInventorySchema),
-    },
-    responses: {
-      200: {
-        content: jsonContent(dataResponseSchema),
-        description: "Update variant inventory",
-      },
-    },
-  }),
-  async (c) => {
-    const inventory = await updateVariantInventory(
-      c.req.valid("param").variantId,
-      c.req.valid("json"),
-    );
-
-    return c.json({ data: mapInventory(inventory) }, 200);
   },
 );

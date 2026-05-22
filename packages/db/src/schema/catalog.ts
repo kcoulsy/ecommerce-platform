@@ -167,6 +167,53 @@ export const variantInventory = sqliteTable("variant_inventory", {
     .notNull(),
 });
 
+export const inventoryReservations = sqliteTable(
+  "inventory_reservations",
+  {
+    id: text("id").primaryKey(),
+    variantId: text("variant_id")
+      .notNull()
+      .references(() => variants.id, { onDelete: "cascade" }),
+    quantity: integer("quantity").notNull(),
+    status: text("status").default("reserved").notNull(),
+    checkoutSessionId: text("checkout_session_id"),
+    orderId: text("order_id"),
+    idempotencyKey: text("idempotency_key"),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("inventory_reservations_variant_id_idx").on(table.variantId),
+    index("inventory_reservations_status_expires_at_idx").on(table.status, table.expiresAt),
+    uniqueIndex("inventory_reservations_idempotency_key_idx").on(table.idempotencyKey),
+  ],
+);
+
+export const inventoryAdjustments = sqliteTable(
+  "inventory_adjustments",
+  {
+    id: text("id").primaryKey(),
+    variantId: text("variant_id")
+      .notNull()
+      .references(() => variants.id, { onDelete: "cascade" }),
+    delta: integer("delta").notNull(),
+    reason: text("reason").notNull(),
+    note: text("note"),
+    actorId: text("actor_id"),
+    quantityOnHandBefore: integer("quantity_on_hand_before").notNull(),
+    quantityOnHandAfter: integer("quantity_on_hand_after").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("inventory_adjustments_variant_id_idx").on(table.variantId),
+    index("inventory_adjustments_created_at_idx").on(table.createdAt),
+  ],
+);
+
 export const categories = sqliteTable(
   "categories",
   {
@@ -341,6 +388,20 @@ export const variantAttributeValuesRelations = relations(variantAttributeValues,
 export const variantInventoryRelations = relations(variantInventory, ({ one }) => ({
   variant: one(variants, {
     fields: [variantInventory.variantId],
+    references: [variants.id],
+  }),
+}));
+
+export const inventoryReservationsRelations = relations(inventoryReservations, ({ one }) => ({
+  variant: one(variants, {
+    fields: [inventoryReservations.variantId],
+    references: [variants.id],
+  }),
+}));
+
+export const inventoryAdjustmentsRelations = relations(inventoryAdjustments, ({ one }) => ({
+  variant: one(variants, {
+    fields: [inventoryAdjustments.variantId],
     references: [variants.id],
   }),
 }));

@@ -1,5 +1,5 @@
 import { db } from "@ecommerce-platform/db";
-import { variantAttributeValues, variantInventory, variants } from "@ecommerce-platform/db/schema";
+import { variantAttributeValues, variants } from "@ecommerce-platform/db/schema";
 import { eq } from "drizzle-orm";
 import { notFound } from "../../../lib/api-error";
 import { getProductByIdOrSlug } from "../queries/get-product-by-id-or-slug";
@@ -59,18 +59,6 @@ export async function updateVariant(variantId: string, input: UpdateVariantInput
           optionId: attribute.optionId,
         })),
       );
-    }
-
-    if (input.inventory) {
-      await tx
-        .update(variantInventory)
-        .set({
-          quantityOnHand: input.inventory.quantityOnHand,
-          quantityReserved: input.inventory.quantityReserved,
-          inventoryPolicy: input.inventory.inventoryPolicy,
-          lowStockThreshold: input.inventory.lowStockThreshold,
-        })
-        .where(eq(variantInventory.variantId, variantId));
     }
   });
 

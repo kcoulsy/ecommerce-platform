@@ -44,3 +44,10 @@ export async function createProduct(input: JsonBody) {
 
   return json<{ data: { id: string; slug: string; status: string } }>(response);
 }
+
+export async function createVariant(productId: string, input: JsonBody) {
+  const response = await jsonRequest("POST", `/v1/admin/products/${productId}/variants`, input);
+  expect(response.status).toBe(201);
+
+  return json<{ data: { variants: { id: string; sku: string }[] } }>(response);
+}

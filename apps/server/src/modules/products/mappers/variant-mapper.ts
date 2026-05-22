@@ -1,6 +1,6 @@
-﻿import type { AttributeOptionRow, AttributeRow, VariantView } from "../types";
+import type { AttributeOptionRow, AttributeRow, VariantView } from "../types";
 import { mapAttribute, mapAttributeOption } from "./attribute-mappers";
-import { mapInventory } from "./inventory-mapper";
+import { mapInventory } from "../../inventory/mappers";
 
 export function mapVariant(variant: VariantView) {
   return {

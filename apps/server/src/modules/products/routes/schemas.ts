@@ -1,9 +1,8 @@
 import { paginationQuerySchema } from "../../../lib/pagination";
+import { inventoryPolicySchema } from "../../inventory/schemas";
 import { z } from "@hono/zod-openapi";
 
 export const productStatusSchema = z.enum(["draft", "active", "archived"]);
-
-export const inventoryPolicySchema = z.enum(["deny_when_out_of_stock", "allow_backorder"]);
 
 export const listProductsQuerySchema = paginationQuerySchema.extend({
   category: z.string().min(1).optional(),
@@ -77,15 +76,8 @@ export const createVariantSchema = z.object({
     }),
 });
 
-export const updateVariantSchema = createVariantSchema.partial().extend({
+export const updateVariantSchema = createVariantSchema.omit({ inventory: true }).partial().extend({
   attributes: createVariantSchema.shape.attributes.optional(),
-});
-
-export const updateVariantInventorySchema = z.object({
-  quantityOnHand: z.number().int().min(0).optional(),
-  quantityReserved: z.number().int().min(0).optional(),
-  inventoryPolicy: inventoryPolicySchema.optional(),
-  lowStockThreshold: z.number().int().min(0).optional(),
 });
 
 export const upsertAttributeSchema = z.object({
