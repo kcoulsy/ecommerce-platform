@@ -7,6 +7,7 @@ import { errorResponse } from "./lib/api-error";
 import { cartRoutes } from "./modules/cart";
 import { checkoutRoutes } from "./modules/checkout";
 import { customerRoutes } from "./modules/customers";
+import { fulfillmentRoutes } from "./modules/fulfillments";
 import { inventoryRoutes } from "./modules/inventory";
 import { orderRoutes } from "./modules/orders";
 import { productRoutes } from "./modules/products/routes";
@@ -34,6 +35,7 @@ app.route("/v1", customerRoutes);
 app.route("/v1", cartRoutes);
 app.route("/v1", checkoutRoutes);
 app.route("/v1", orderRoutes);
+app.route("/v1", fulfillmentRoutes);
 
 app.doc("/doc", {
   openapi: "3.0.0",

@@ -574,6 +574,50 @@ export const orderItems = sqliteTable(
   ],
 );
 
+export const fulfillments = sqliteTable(
+  "fulfillments",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    status: text("status").default("shipped").notNull(),
+    carrier: text("carrier"),
+    trackingNumber: text("tracking_number"),
+    trackingUrl: text("tracking_url"),
+    shippedAt: timestamp("shipped_at").defaultNow().notNull(),
+    cancelledAt: timestamp("cancelled_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("fulfillments_order_id_created_at_idx").on(table.orderId, table.createdAt),
+    index("fulfillments_status_created_at_idx").on(table.status, table.createdAt),
+  ],
+);
+
+export const fulfillmentItems = sqliteTable(
+  "fulfillment_items",
+  {
+    id: text("id").primaryKey(),
+    fulfillmentId: text("fulfillment_id")
+      .notNull()
+      .references(() => fulfillments.id, { onDelete: "cascade" }),
+    orderItemId: text("order_item_id")
+      .notNull()
+      .references(() => orderItems.id, { onDelete: "restrict" }),
+    quantity: integer("quantity").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("fulfillment_items_fulfillment_id_idx").on(table.fulfillmentId),
+    index("fulfillment_items_order_item_id_idx").on(table.orderItemId),
+  ],
+);
+
 export const orderEvents = sqliteTable(
   "order_events",
   {
@@ -785,10 +829,11 @@ export const ordersRelations = relations(orders, ({ one, many }) => ({
     references: [customers.id],
   }),
   items: many(orderItems),
+  fulfillments: many(fulfillments),
   events: many(orderEvents),
 }));
 
-export const orderItemsRelations = relations(orderItems, ({ one }) => ({
+export const orderItemsRelations = relations(orderItems, ({ one, many }) => ({
   order: one(orders, {
     fields: [orderItems.orderId],
     references: [orders.id],
@@ -804,6 +849,26 @@ export const orderItemsRelations = relations(orderItems, ({ one }) => ({
   reservation: one(inventoryReservations, {
     fields: [orderItems.reservationId],
     references: [inventoryReservations.id],
+  }),
+  fulfillmentItems: many(fulfillmentItems),
+}));
+
+export const fulfillmentsRelations = relations(fulfillments, ({ one, many }) => ({
+  order: one(orders, {
+    fields: [fulfillments.orderId],
+    references: [orders.id],
+  }),
+  items: many(fulfillmentItems),
+}));
+
+export const fulfillmentItemsRelations = relations(fulfillmentItems, ({ one }) => ({
+  fulfillment: one(fulfillments, {
+    fields: [fulfillmentItems.fulfillmentId],
+    references: [fulfillments.id],
+  }),
+  orderItem: one(orderItems, {
+    fields: [fulfillmentItems.orderItemId],
+    references: [orderItems.id],
   }),
 }));
 
