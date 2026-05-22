@@ -61,9 +61,9 @@ if (existsSync(databasePath)) {
 
 migrateDatabase();
 
-export const { default: app } = await import("../index");
 export const { db } = await import("@ecommerce-platform/db");
 export const schema = await import("@ecommerce-platform/db/schema");
+export const { default: app } = await import("../index");
 
 async function seedUsers() {
   await db.insert(schema.user).values([
@@ -85,6 +85,8 @@ async function seedUsers() {
 }
 
 async function clearDatabase() {
+  await db.delete(schema.checkoutSessionItems);
+  await db.delete(schema.checkoutSessions);
   await db.delete(schema.cartItems);
   await db.delete(schema.carts);
   await db.delete(schema.inventoryAdjustments);

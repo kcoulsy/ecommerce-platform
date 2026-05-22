@@ -390,6 +390,85 @@ export const cartItems = sqliteTable(
   ],
 );
 
+export const checkoutSessions = sqliteTable(
+  "checkout_sessions",
+  {
+    id: text("id").primaryKey(),
+    cartId: text("cart_id")
+      .notNull()
+      .references(() => carts.id, { onDelete: "restrict" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    status: text("status").default("created").notNull(),
+    currency: text("currency").notNull(),
+    couponCode: text("coupon_code"),
+    shippingAddress: text("shipping_address", { mode: "json" }).$type<{
+      name?: string;
+      line1?: string;
+      line2?: string;
+      city?: string;
+      region?: string;
+      postalCode?: string;
+      country?: string;
+      phone?: string;
+    }>(),
+    shippingMethod: text("shipping_method", { mode: "json" }).$type<{
+      id?: string;
+      name?: string;
+      description?: string;
+    }>(),
+    subtotal: integer("subtotal").default(0).notNull(),
+    discountTotal: integer("discount_total").default(0).notNull(),
+    shippingTotal: integer("shipping_total").default(0).notNull(),
+    taxTotal: integer("tax_total").default(0).notNull(),
+    total: integer("total").default(0).notNull(),
+    paymentProvider: text("payment_provider"),
+    paymentIntentId: text("payment_intent_id"),
+    paymentIdempotencyKey: text("payment_idempotency_key"),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("checkout_sessions_cart_id_idx").on(table.cartId),
+    index("checkout_sessions_user_status_idx").on(table.userId, table.status),
+    uniqueIndex("checkout_sessions_payment_idempotency_key_idx").on(table.paymentIdempotencyKey),
+  ],
+);
+
+export const checkoutSessionItems = sqliteTable(
+  "checkout_session_items",
+  {
+    id: text("id").primaryKey(),
+    checkoutSessionId: text("checkout_session_id")
+      .notNull()
+      .references(() => checkoutSessions.id, { onDelete: "cascade" }),
+    cartItemId: text("cart_item_id").references(() => cartItems.id, { onDelete: "set null" }),
+    variantId: text("variant_id")
+      .notNull()
+      .references(() => variants.id, { onDelete: "restrict" }),
+    reservationId: text("reservation_id").references(() => inventoryReservations.id, {
+      onDelete: "set null",
+    }),
+    quantity: integer("quantity").notNull(),
+    unitPrice: integer("unit_price").notNull(),
+    currency: text("currency").notNull(),
+    productName: text("product_name").notNull(),
+    productSlug: text("product_slug").notNull(),
+    variantSku: text("variant_sku").notNull(),
+    variantTitle: text("variant_title").notNull(),
+    imageUrl: text("image_url"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("checkout_session_items_checkout_session_id_idx").on(table.checkoutSessionId),
+    index("checkout_session_items_variant_id_idx").on(table.variantId),
+    index("checkout_session_items_reservation_id_idx").on(table.reservationId),
+  ],
+);
+
 export const productsRelations = relations(products, ({ many }) => ({
   media: many(productMedia),
   variants: many(variants),
@@ -519,6 +598,7 @@ export const cartsRelations = relations(carts, ({ one, many }) => ({
     references: [user.id],
   }),
   items: many(cartItems),
+  checkoutSessions: many(checkoutSessions),
 }));
 
 export const cartItemsRelations = relations(cartItems, ({ one }) => ({
@@ -529,5 +609,32 @@ export const cartItemsRelations = relations(cartItems, ({ one }) => ({
   variant: one(variants, {
     fields: [cartItems.variantId],
     references: [variants.id],
+  }),
+}));
+
+export const checkoutSessionsRelations = relations(checkoutSessions, ({ one, many }) => ({
+  cart: one(carts, {
+    fields: [checkoutSessions.cartId],
+    references: [carts.id],
+  }),
+  user: one(user, {
+    fields: [checkoutSessions.userId],
+    references: [user.id],
+  }),
+  items: many(checkoutSessionItems),
+}));
+
+export const checkoutSessionItemsRelations = relations(checkoutSessionItems, ({ one }) => ({
+  checkoutSession: one(checkoutSessions, {
+    fields: [checkoutSessionItems.checkoutSessionId],
+    references: [checkoutSessions.id],
+  }),
+  variant: one(variants, {
+    fields: [checkoutSessionItems.variantId],
+    references: [variants.id],
+  }),
+  reservation: one(inventoryReservations, {
+    fields: [checkoutSessionItems.reservationId],
+    references: [inventoryReservations.id],
   }),
 }));

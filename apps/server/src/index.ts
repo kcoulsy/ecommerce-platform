@@ -5,6 +5,7 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { errorResponse } from "./lib/api-error";
 import { cartRoutes } from "./modules/cart";
+import { checkoutRoutes } from "./modules/checkout";
 import { customerRoutes } from "./modules/customers";
 import { inventoryRoutes } from "./modules/inventory";
 import { productRoutes } from "./modules/products/routes";
@@ -30,6 +31,7 @@ app.route("/v1", productRoutes);
 app.route("/v1", inventoryRoutes);
 app.route("/v1", customerRoutes);
 app.route("/v1", cartRoutes);
+app.route("/v1", checkoutRoutes);
 
 app.doc("/doc", {
   openapi: "3.0.0",
