@@ -1,6 +1,7 @@
 import { relations } from "drizzle-orm";
 import { integer, index, text, sqliteTable, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
+import { customers } from "./customers";
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 const boolean = (name: string) => integer(name, { mode: "boolean" });
@@ -469,6 +470,125 @@ export const checkoutSessionItems = sqliteTable(
   ],
 );
 
+export const orders = sqliteTable(
+  "orders",
+  {
+    id: text("id").primaryKey(),
+    orderNumber: text("order_number").notNull(),
+    checkoutSessionId: text("checkout_session_id")
+      .notNull()
+      .references(() => checkoutSessions.id, { onDelete: "restrict" }),
+    cartId: text("cart_id")
+      .notNull()
+      .references(() => carts.id, { onDelete: "restrict" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    customerId: text("customer_id").references(() => customers.id, { onDelete: "set null" }),
+    status: text("status").default("paid").notNull(),
+    paymentStatus: text("payment_status").default("paid").notNull(),
+    fulfillmentStatus: text("fulfillment_status").default("unfulfilled").notNull(),
+    currency: text("currency").notNull(),
+    couponCode: text("coupon_code"),
+    shippingAddress: text("shipping_address", { mode: "json" }).$type<{
+      name?: string;
+      line1?: string;
+      line2?: string;
+      city?: string;
+      region?: string;
+      postalCode?: string;
+      country?: string;
+      phone?: string;
+    }>(),
+    billingAddress: text("billing_address", { mode: "json" }).$type<{
+      name?: string;
+      line1?: string;
+      line2?: string;
+      city?: string;
+      region?: string;
+      postalCode?: string;
+      country?: string;
+      phone?: string;
+    }>(),
+    shippingMethod: text("shipping_method", { mode: "json" }).$type<{
+      id?: string;
+      name?: string;
+      description?: string;
+    }>(),
+    subtotal: integer("subtotal").default(0).notNull(),
+    discountTotal: integer("discount_total").default(0).notNull(),
+    shippingTotal: integer("shipping_total").default(0).notNull(),
+    taxTotal: integer("tax_total").default(0).notNull(),
+    total: integer("total").default(0).notNull(),
+    paymentProvider: text("payment_provider"),
+    paymentIntentId: text("payment_intent_id"),
+    paymentIdempotencyKey: text("payment_idempotency_key"),
+    placedAt: timestamp("placed_at").defaultNow().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("orders_order_number_idx").on(table.orderNumber),
+    uniqueIndex("orders_checkout_session_id_idx").on(table.checkoutSessionId),
+    uniqueIndex("orders_payment_idempotency_key_idx").on(table.paymentIdempotencyKey),
+    index("orders_user_created_at_idx").on(table.userId, table.createdAt),
+    index("orders_customer_created_at_idx").on(table.customerId, table.createdAt),
+    index("orders_status_created_at_idx").on(table.status, table.createdAt),
+  ],
+);
+
+export const orderItems = sqliteTable(
+  "order_items",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    checkoutSessionItemId: text("checkout_session_item_id").references(
+      () => checkoutSessionItems.id,
+      { onDelete: "set null" },
+    ),
+    variantId: text("variant_id")
+      .notNull()
+      .references(() => variants.id, { onDelete: "restrict" }),
+    reservationId: text("reservation_id").references(() => inventoryReservations.id, {
+      onDelete: "set null",
+    }),
+    quantity: integer("quantity").notNull(),
+    unitPrice: integer("unit_price").notNull(),
+    currency: text("currency").notNull(),
+    productName: text("product_name").notNull(),
+    productSlug: text("product_slug").notNull(),
+    variantSku: text("variant_sku").notNull(),
+    variantTitle: text("variant_title").notNull(),
+    imageUrl: text("image_url"),
+    quantityFulfilled: integer("quantity_fulfilled").default(0).notNull(),
+    quantityRefunded: integer("quantity_refunded").default(0).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("order_items_order_id_idx").on(table.orderId),
+    index("order_items_variant_id_idx").on(table.variantId),
+    index("order_items_reservation_id_idx").on(table.reservationId),
+  ],
+);
+
+export const orderEvents = sqliteTable(
+  "order_events",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    actorId: text("actor_id"),
+    metadata: text("metadata", { mode: "json" }).$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("order_events_order_id_created_at_idx").on(table.orderId, table.createdAt)],
+);
+
 export const productsRelations = relations(products, ({ many }) => ({
   media: many(productMedia),
   variants: many(variants),
@@ -549,6 +669,10 @@ export const inventoryReservationsRelations = relations(inventoryReservations, (
     fields: [inventoryReservations.variantId],
     references: [variants.id],
   }),
+  order: one(orders, {
+    fields: [inventoryReservations.orderId],
+    references: [orders.id],
+  }),
 }));
 
 export const inventoryAdjustmentsRelations = relations(inventoryAdjustments, ({ one }) => ({
@@ -622,6 +746,10 @@ export const checkoutSessionsRelations = relations(checkoutSessions, ({ one, man
     references: [user.id],
   }),
   items: many(checkoutSessionItems),
+  order: one(orders, {
+    fields: [checkoutSessions.id],
+    references: [orders.checkoutSessionId],
+  }),
 }));
 
 export const checkoutSessionItemsRelations = relations(checkoutSessionItems, ({ one }) => ({
@@ -636,5 +764,52 @@ export const checkoutSessionItemsRelations = relations(checkoutSessionItems, ({ 
   reservation: one(inventoryReservations, {
     fields: [checkoutSessionItems.reservationId],
     references: [inventoryReservations.id],
+  }),
+}));
+
+export const ordersRelations = relations(orders, ({ one, many }) => ({
+  checkoutSession: one(checkoutSessions, {
+    fields: [orders.checkoutSessionId],
+    references: [checkoutSessions.id],
+  }),
+  cart: one(carts, {
+    fields: [orders.cartId],
+    references: [carts.id],
+  }),
+  user: one(user, {
+    fields: [orders.userId],
+    references: [user.id],
+  }),
+  customer: one(customers, {
+    fields: [orders.customerId],
+    references: [customers.id],
+  }),
+  items: many(orderItems),
+  events: many(orderEvents),
+}));
+
+export const orderItemsRelations = relations(orderItems, ({ one }) => ({
+  order: one(orders, {
+    fields: [orderItems.orderId],
+    references: [orders.id],
+  }),
+  checkoutSessionItem: one(checkoutSessionItems, {
+    fields: [orderItems.checkoutSessionItemId],
+    references: [checkoutSessionItems.id],
+  }),
+  variant: one(variants, {
+    fields: [orderItems.variantId],
+    references: [variants.id],
+  }),
+  reservation: one(inventoryReservations, {
+    fields: [orderItems.reservationId],
+    references: [inventoryReservations.id],
+  }),
+}));
+
+export const orderEventsRelations = relations(orderEvents, ({ one }) => ({
+  order: one(orders, {
+    fields: [orderEvents.orderId],
+    references: [orders.id],
   }),
 }));
