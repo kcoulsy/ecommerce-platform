@@ -94,6 +94,9 @@ async function clearDatabase() {
   await db.delete(schema.checkoutSessions);
   await db.delete(schema.cartItems);
   await db.delete(schema.carts);
+  await db.delete(schema.navigationLinks);
+  await db.delete(schema.navigationGroups);
+  await db.delete(schema.navigationMenus);
   await db.delete(schema.wishlistItems);
   await db.delete(schema.wishlists);
   await db.delete(schema.inventoryAdjustments);

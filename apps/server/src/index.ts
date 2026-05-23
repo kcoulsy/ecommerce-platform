@@ -9,6 +9,7 @@ import { checkoutRoutes } from "./modules/checkout";
 import { customerRoutes } from "./modules/customers";
 import { fulfillmentRoutes } from "./modules/fulfillments";
 import { inventoryRoutes } from "./modules/inventory";
+import { navigationRoutes } from "./modules/navigation";
 import { orderRoutes } from "./modules/orders";
 import { productRoutes } from "./modules/products/routes";
 import { wishlistRoutes } from "./modules/wishlist";
@@ -38,6 +39,7 @@ app.route("/v1", checkoutRoutes);
 app.route("/v1", orderRoutes);
 app.route("/v1", fulfillmentRoutes);
 app.route("/v1", wishlistRoutes);
+app.route("/v1", navigationRoutes);
 
 app.doc("/doc", {
   openapi: "3.0.0",
