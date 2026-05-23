@@ -5,11 +5,12 @@ import {
   categories,
   collections,
   products,
-  searchIndexJobs,
   variants,
 } from "@ecommerce-platform/db/schema";
 import { and, eq, ne } from "drizzle-orm";
 import { conflict, notFound } from "../../../lib/api-error";
+import { createSearchIndexJob } from "../../search/mutations/create-search-index-job";
+import type { SearchIndexJobType } from "../../search/types";
 
 export function createId(prefix: string) {
   return `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -27,21 +28,11 @@ export function signatureFor(values: { attributeId: string; optionId: string }[]
 }
 
 export async function createSearchJob(input: {
-  jobType: string;
+  jobType: SearchIndexJobType;
   relatedProductId?: string | null;
   relatedVariantId?: string | null;
 }) {
-  const [job] = await db
-    .insert(searchIndexJobs)
-    .values({
-      id: createId("sij"),
-      jobType: input.jobType,
-      relatedProductId: input.relatedProductId ?? null,
-      relatedVariantId: input.relatedVariantId ?? null,
-    })
-    .returning();
-
-  return job!;
+  return createSearchIndexJob(input);
 }
 
 export async function assertProductExists(productId: string) {

@@ -325,6 +325,31 @@ export const collections = sqliteTable(
   (table) => [uniqueIndex("collections_slug_idx").on(table.slug)],
 );
 
+export const banners = sqliteTable(
+  "banners",
+  {
+    id: text("id").primaryKey(),
+    blockKey: text("block_key").notNull(),
+    title: text("title").notNull(),
+    message: text("message").notNull(),
+    ctaLabel: text("cta_label"),
+    ctaHref: text("cta_href"),
+    active: boolean("active").default(true).notNull(),
+    startsAt: timestamp("starts_at"),
+    endsAt: timestamp("ends_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("banners_block_key_idx").on(table.blockKey),
+    index("banners_active_idx").on(table.active),
+    index("banners_schedule_idx").on(table.startsAt, table.endsAt),
+  ],
+);
+
 export const productCollections = sqliteTable(
   "product_collections",
   {

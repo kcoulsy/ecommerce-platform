@@ -5,7 +5,6 @@ import type {
   collections,
   productMedia,
   products,
-  searchIndexJobs,
   variantAttributeValues,
   variantInventory,
   variants,
@@ -20,7 +19,6 @@ export type VariantAttributeValueRow = typeof variantAttributeValues.$inferSelec
 export type VariantInventoryRow = typeof variantInventory.$inferSelect;
 export type CategoryRow = typeof categories.$inferSelect;
 export type CollectionRow = typeof collections.$inferSelect;
-export type SearchIndexJobRow = typeof searchIndexJobs.$inferSelect;
 
 export type AttributeValueView = {
   attribute: AttributeRow;

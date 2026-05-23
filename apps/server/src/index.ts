@@ -4,6 +4,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { errorResponse } from "./lib/api-error";
+import { bannerRoutes } from "./modules/banners";
 import { cartRoutes } from "./modules/cart";
 import { checkoutRoutes } from "./modules/checkout";
 import { customerRoutes } from "./modules/customers";
@@ -12,6 +13,7 @@ import { inventoryRoutes } from "./modules/inventory";
 import { navigationRoutes } from "./modules/navigation";
 import { orderRoutes } from "./modules/orders";
 import { productRoutes } from "./modules/products/routes";
+import { searchRoutes } from "./modules/search";
 import { wishlistRoutes } from "./modules/wishlist";
 
 const app = new OpenAPIHono();
@@ -32,12 +34,14 @@ app.onError((error, c) => errorResponse(c, error));
 app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 app.route("/v1", productRoutes);
+app.route("/v1", bannerRoutes);
 app.route("/v1", inventoryRoutes);
 app.route("/v1", customerRoutes);
 app.route("/v1", cartRoutes);
 app.route("/v1", checkoutRoutes);
 app.route("/v1", orderRoutes);
 app.route("/v1", fulfillmentRoutes);
+app.route("/v1", searchRoutes);
 app.route("/v1", wishlistRoutes);
 app.route("/v1", navigationRoutes);
 

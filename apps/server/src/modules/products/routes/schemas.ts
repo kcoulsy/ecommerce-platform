@@ -109,17 +109,3 @@ export const upsertCollectionSchema = z.object({
   active: z.boolean().default(true),
   productIds: z.array(z.string().min(1)).default([]),
 });
-
-export const createSearchIndexJobSchema = z.object({
-  jobType: z
-    .enum([
-      "product_reindex",
-      "variant_reindex",
-      "full_reindex",
-      "remove_product",
-      "remove_variant",
-    ])
-    .default("full_reindex"),
-  relatedProductId: z.string().min(1).optional(),
-  relatedVariantId: z.string().min(1).optional(),
-});

@@ -1,7 +1,8 @@
 import { db } from "@ecommerce-platform/db";
-import { searchIndexJobs, variantInventory, variants } from "@ecommerce-platform/db/schema";
+import { variantInventory, variants } from "@ecommerce-platform/db/schema";
 import { eq } from "drizzle-orm";
 import { notFound } from "../../../lib/api-error";
+import { createSearchIndexJob } from "../../search/mutations/create-search-index-job";
 
 export function createId(prefix: string) {
   return `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -35,15 +36,9 @@ export async function enqueueVariantInventoryReindex(input: {
   productId: string;
   variantId: string;
 }) {
-  const [job] = await db
-    .insert(searchIndexJobs)
-    .values({
-      id: createId("sij"),
-      jobType: "variant_reindex",
-      relatedProductId: input.productId,
-      relatedVariantId: input.variantId,
-    })
-    .returning();
-
-  return job!;
+  return createSearchIndexJob({
+    jobType: "variant_reindex",
+    relatedProductId: input.productId,
+    relatedVariantId: input.variantId,
+  });
 }
