@@ -93,6 +93,7 @@ const checkoutSessionResponseSchema = z.object({
   total: z.number(),
   paymentProvider: z.string().nullable(),
   paymentIntentId: z.string().nullable(),
+  paymentClientSecret: z.string().nullable(),
   expiresAt: dateTimeSchema,
   items: z.array(checkoutSessionItemResponseSchema),
   createdAt: dateTimeSchema,

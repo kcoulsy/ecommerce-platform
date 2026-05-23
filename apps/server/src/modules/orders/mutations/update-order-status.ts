@@ -18,7 +18,14 @@ export async function updateOrderStatus(
     throw conflict("ORDER_STATUS_CONFLICT", "At least one status field is required");
   }
 
-  await getOrderById(orderId);
+  const existing = await getOrderById(orderId);
+
+  if (input.status === "cancelled" && existing.paymentStatus === "paid") {
+    throw conflict(
+      "ORDER_CANCELLATION_CONFLICT",
+      "Paid orders must be refunded or explicitly handled before cancellation",
+    );
+  }
 
   await db.transaction(async (tx) => {
     await tx

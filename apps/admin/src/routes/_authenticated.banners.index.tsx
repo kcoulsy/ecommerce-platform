@@ -20,6 +20,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/banners/")({
@@ -31,7 +32,7 @@ function BannersPage() {
   const deleteBanner = useDeleteBannerMutation();
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  const banners = data?.data ?? [];
+  const banners = (data?.data ?? []) as any[];
 
   return (
     <div className="space-y-4">
@@ -56,11 +57,17 @@ function BannersPage() {
           </TableHeader>
           <TableBody>
             {status === "pending" && (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground">
-                  Loading...
-                </TableCell>
-              </TableRow>
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-40" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-12" /></TableCell>
+                </TableRow>
+              ))
             )}
             {status === "error" && (
               <TableRow>
@@ -91,16 +98,16 @@ function BannersPage() {
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-2">
                     <Button size="sm" variant="outline" asChild>
-                      <Link to="/banners/$bannerId" params={{ bannerId: banner.id }}>
+                      <Link to="/banners/$bannerId" params={{ bannerId: String(banner.id) }}>
                         View
                       </Link>
                     </Button>
                     <Button size="sm" variant="outline" asChild>
-                      <Link to="/banners/$bannerId/edit" params={{ bannerId: banner.id }}>
+                      <Link to="/banners/$bannerId/edit" params={{ bannerId: String(banner.id) }}>
                         Edit
                       </Link>
                     </Button>
-                    <Button size="sm" variant="destructive" onClick={() => setDeleteId(banner.id)}>
+                    <Button size="sm" variant="destructive" onClick={() => setDeleteId(String(banner.id))}>
                       Delete
                     </Button>
                   </div>

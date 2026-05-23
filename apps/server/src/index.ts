@@ -11,8 +11,11 @@ import { fulfillmentRoutes } from "./modules/fulfillments";
 import { inventoryRoutes } from "./modules/inventory";
 import { navigationRoutes } from "./modules/navigation";
 import { orderRoutes } from "./modules/orders";
+import { paymentRoutes } from "./modules/payments";
 import { productRoutes } from "./modules/products/routes";
+import { promotionRoutes } from "./modules/promotions";
 import { searchRoutes } from "./modules/search";
+import { statsRoutes } from "./modules/stats";
 import { wishlistRoutes } from "./modules/wishlist";
 
 const app = new OpenAPIHono();
@@ -33,18 +36,22 @@ app.onError((error, c) => errorResponse(c, error));
 
 app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
-app.route("/v1", authRoutes);
-app.route("/v1", productRoutes);
-app.route("/v1", bannerRoutes);
-app.route("/v1", inventoryRoutes);
-app.route("/v1", customerRoutes);
-app.route("/v1", cartRoutes);
-app.route("/v1", checkoutRoutes);
-app.route("/v1", orderRoutes);
-app.route("/v1", fulfillmentRoutes);
-app.route("/v1", searchRoutes);
-app.route("/v1", wishlistRoutes);
-app.route("/v1", navigationRoutes);
+const routes = app
+  .route("/v1", authRoutes)
+  .route("/v1", productRoutes)
+  .route("/v1", promotionRoutes)
+  .route("/v1", bannerRoutes)
+  .route("/v1", inventoryRoutes)
+  .route("/v1", customerRoutes)
+  .route("/v1", cartRoutes)
+  .route("/v1", checkoutRoutes)
+  .route("/v1", orderRoutes)
+  .route("/v1", paymentRoutes)
+  .route("/v1", fulfillmentRoutes)
+  .route("/v1", searchRoutes)
+  .route("/v1", statsRoutes)
+  .route("/v1", wishlistRoutes)
+  .route("/v1", navigationRoutes);
 
 app.doc("/doc", {
   openapi: "3.0.0",
@@ -58,5 +65,5 @@ app.get("/", (c) => {
   return c.text("OK");
 });
 
-export type AppType = typeof app;
+export type AppType = typeof routes;
 export default app;

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAttributesQuery, useUpdateAttributeMutation } from "@/hooks/use-catalog";
 
-export const Route = createFileRoute("/_authenticated/attributes/$attributeId/edit")({
+export const Route = createFileRoute("/_authenticated/attributes/$attributeId_/edit")({
   component: AttributeEditPage,
 });
 
@@ -23,7 +23,7 @@ function AttributeEditPage() {
   const { data, isLoading } = useAttributesQuery();
   const updateMutation = useUpdateAttributeMutation();
 
-  const attribute = data?.data.find((a) => a.id === attributeId);
+  const attribute = (data?.data as any[] | undefined)?.find((a) => a.id === attributeId);
 
   const form = useForm({
     defaultValues: {
@@ -51,7 +51,10 @@ function AttributeEditPage() {
       );
     },
     validators: {
-      onSubmit: attributeSchema,
+      onSubmit: ({ value }) => {
+        const result = attributeSchema.safeParse(value);
+        return result.success ? undefined : result.error.issues.map((i) => i.message);
+      },
     },
   });
 
@@ -92,13 +95,13 @@ function AttributeEditPage() {
               <Input
                 id={field.name}
                 name={field.name}
-                value={field.state.value}
+                value={field.state.value as string}
                 onBlur={field.handleBlur}
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-sm text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-sm text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -112,13 +115,13 @@ function AttributeEditPage() {
               <Input
                 id={field.name}
                 name={field.name}
-                value={field.state.value}
+                value={field.state.value as string}
                 onBlur={field.handleBlur}
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-sm text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-sm text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>

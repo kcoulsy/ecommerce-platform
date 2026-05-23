@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCollectionsQuery, useUpdateCollectionMutation } from "@/hooks/use-catalog";
 
-export const Route = createFileRoute("/_authenticated/collections/$collectionId/edit")({
+export const Route = createFileRoute("/_authenticated/collections/$collectionId_/edit")({
   component: CollectionEditPage,
 });
 
@@ -62,7 +62,10 @@ function CollectionEditPage() {
       );
     },
     validators: {
-      onSubmit: collectionSchema,
+      onSubmit: ({ value }) => {
+        const result = collectionSchema.safeParse(value);
+        return result.success ? undefined : result.error.issues.map((i) => i.message);
+      },
     },
   });
 
@@ -108,8 +111,8 @@ function CollectionEditPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-sm text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-sm text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -128,8 +131,8 @@ function CollectionEditPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-sm text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-sm text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -148,8 +151,8 @@ function CollectionEditPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-sm text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-sm text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -169,8 +172,8 @@ function CollectionEditPage() {
                 onChange={(e) => field.handleChange(Number(e.target.value))}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-sm text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-sm text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>

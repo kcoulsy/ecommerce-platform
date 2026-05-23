@@ -17,6 +17,7 @@
     "dev:web": "turbo -F web dev",
     "dev:admin": "turbo -F admin dev",
     "dev:server": "turbo -F server dev",
+    "dev:worker": "turbo -F worker dev",
     "db:push": "turbo -F @ecommerce-platform/db db:push",
     "db:studio": "turbo -F @ecommerce-platform/db db:studio",
     "db:generate": "turbo -F @ecommerce-platform/db db:generate",

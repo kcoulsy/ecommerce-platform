@@ -24,17 +24,48 @@ export const Route = createFileRoute("/_authenticated/attributes/$attributeId")(
 
 function AttributeDetailPage() {
   const { attributeId } = Route.useParams();
-  const { data: attributesData, isLoading: attributesLoading } = useAttributesQuery();
-  const { data: optionsData, isLoading: optionsLoading } = useAttributeOptionsQuery(attributeId);
+  const { data: attributesData, isLoading: attributesLoading, isError: attributesError, refetch: attributesRefetch } = useAttributesQuery();
+  const { data: optionsData, isLoading: optionsLoading, isError: optionsError, refetch: optionsRefetch } = useAttributeOptionsQuery(attributeId);
 
-  const attribute = attributesData?.data.find((a) => a.id === attributeId);
-  const options = optionsData?.data ?? [];
+  const attribute = (attributesData?.data as any[] | undefined)?.find((a) => a.id === attributeId);
+  const options = (optionsData?.data ?? []) as any[];
 
   if (attributesLoading) {
     return (
       <div className="space-y-4">
         <AdminPageHeader title="Attribute" />
-        <div className="h-40 animate-pulse bg-muted" />
+        <Card className="rounded-none ring-1 ring-foreground/10">
+          <CardHeader>
+            <Skeleton className="h-5 w-32" />
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <Skeleton className="h-4 w-full" />
+          </CardContent>
+        </Card>
+        <Card className="rounded-none ring-1 ring-foreground/10">
+          <CardHeader>
+            <Skeleton className="h-5 w-24" />
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (attributesError) {
+    return (
+      <div className="space-y-4">
+        <AdminPageHeader title="Attribute" />
+        <div className="flex flex-col items-center justify-center gap-2 py-12">
+          <p className="text-xs text-destructive">Failed to load attribute.</p>
+          <Button variant="outline" size="sm" className="text-xs" onClick={() => attributesRefetch()}>
+            Retry
+          </Button>
+        </div>
       </div>
     );
   }
@@ -78,6 +109,13 @@ function AttributeDetailPage() {
               {Array.from({ length: 3 }).map((_, i) => (
                 <Skeleton key={i} className="h-8 w-full" />
               ))}
+            </div>
+          ) : optionsError ? (
+            <div className="flex flex-col items-center justify-center gap-2 py-6">
+              <p className="text-xs text-destructive">Failed to load options.</p>
+              <Button variant="outline" size="sm" className="text-xs" onClick={() => optionsRefetch()}>
+                Retry
+              </Button>
             </div>
           ) : options.length === 0 ? (
             <p className="text-muted-foreground text-sm">No options found.</p>

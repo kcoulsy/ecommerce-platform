@@ -28,6 +28,7 @@
     "clsx": "^2.1.1",
     "dotenv": "catalog:",
     "lucide-react": "^1.8.0",
+    "hono": "^4.8.2",
     "next-themes": "catalog:",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",

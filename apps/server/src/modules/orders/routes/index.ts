@@ -7,11 +7,17 @@ import { getAdminActor, requireAdmin } from "../../../middleware/admin";
 import { getSessionUser } from "../../auth";
 import { getCheckoutSessionById } from "../../checkout/queries/get-checkout-session";
 import { mapOrder, mapOrderSummary } from "../mappers";
+import { createRefund } from "../mutations/create-refund";
 import { createOrderFromCheckoutSession } from "../mutations/create-order-from-checkout";
 import { updateOrderStatus } from "../mutations/update-order-status";
 import { getOrderById } from "../queries/get-order";
 import { listOrders } from "../queries/list-orders";
-import { confirmPaymentSchema, listOrdersQuerySchema, updateOrderStatusSchema } from "../schemas";
+import {
+  confirmPaymentSchema,
+  createRefundSchema,
+  listOrdersQuerySchema,
+  updateOrderStatusSchema,
+} from "../schemas";
 import {
   createRoute,
   dataResponseSchema,
@@ -268,6 +274,31 @@ orderRoutes.openapi(
   },
 );
 
+orderRoutes.openapi(
+  createRoute({
+    method: "post",
+    path: "/admin/orders/{orderId}/refunds",
+    middleware: jsonValidator(createRefundSchema),
+    request: {
+      params: orderIdParamsSchema,
+      body: jsonBody(createRefundSchema),
+    },
+    responses: {
+      201: {
+        content: jsonContent(dataResponseSchema(orderResponseSchema)),
+        description: "Create an admin refund for an order",
+      },
+    },
+  }),
+  async (c) => {
+    const order = await createRefund(c.req.valid("param").orderId, c.req.valid("json"), {
+      actorId: getAdminActor(c).id,
+    });
+
+    return c.json({ data: mapOrder(order) }, 201);
+  },
+);
+
 async function getIdentity(c: Context) {
   const sessionUser = await getSessionUser(c.req.raw.headers);
 
@@ -278,6 +309,10 @@ async function getIdentity(c: Context) {
 }
 
 function assertInternalPaymentSecret(headers: Headers) {
+  if (env.NODE_ENV === "production") {
+    throw forbidden("Internal payment confirmation is disabled in production");
+  }
+
   if (headers.get("x-internal-payment-secret") !== env.INTERNAL_PAYMENT_SECRET) {
     throw forbidden("Internal payment access required");
   }

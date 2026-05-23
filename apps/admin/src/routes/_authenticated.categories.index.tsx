@@ -11,14 +11,15 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/_authenticated/categories/")({
   component: CategoriesIndexPage,
 });
 
 function CategoriesIndexPage() {
-  const query = useCategoriesQuery();
-  const categories = query.data?.data ?? [];
+  const { data, isLoading } = useCategoriesQuery();
+  const categories = (data?.data ?? []) as any[];
 
   return (
     <div className="space-y-4">
@@ -38,38 +39,16 @@ function CategoriesIndexPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {categories.map((category) => (
-              <TableRow key={category.id}>
-                <TableCell className="font-medium">{category.name}</TableCell>
-                <TableCell>{category.slug}</TableCell>
-                <TableCell>
-                  <Badge variant={category.active ? "default" : "secondary"}>
-                    {category.active ? "Yes" : "No"}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-2">
-                    <Button variant="link" size="sm" asChild>
-                      <Link
-                        to="/categories/$categoryId"
-                        params={{ categoryId: category.id }}
-                      >
-                        View
-                      </Link>
-                    </Button>
-                    <Button variant="link" size="sm" asChild>
-                      <Link
-                        to="/categories/$categoryId/edit"
-                        params={{ categoryId: category.id }}
-                      >
-                        Edit
-                      </Link>
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            {categories.length === 0 && (
+            {isLoading ? (
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-12" /></TableCell>
+                </TableRow>
+              ))
+            ) : categories.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={4}
@@ -78,6 +57,38 @@ function CategoriesIndexPage() {
                   No categories found
                 </TableCell>
               </TableRow>
+            ) : (
+              categories.map((category) => (
+                <TableRow key={category.id}>
+                  <TableCell className="font-medium">{category.name}</TableCell>
+                  <TableCell>{category.slug}</TableCell>
+                  <TableCell>
+                    <Badge variant={category.active ? "default" : "secondary"}>
+                      {category.active ? "Yes" : "No"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                      <Button variant="link" size="sm" asChild>
+                        <Link
+                          to="/categories/$categoryId"
+                          params={{ categoryId: category.id }}
+                        >
+                          View
+                        </Link>
+                      </Button>
+                      <Button variant="link" size="sm" asChild>
+                        <Link
+                          to="/categories/$categoryId/edit"
+                          params={{ categoryId: category.id }}
+                        >
+                          Edit
+                        </Link>
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
             )}
           </TableBody>
         </Table>

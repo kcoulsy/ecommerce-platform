@@ -7,6 +7,9 @@ import {
   orderEvents,
   orderItems,
   orders,
+  paymentAttempts,
+  promotionCoupons,
+  promotions,
   variantInventory,
 } from "@ecommerce-platform/db/schema";
 import { and, eq, sql } from "drizzle-orm";
@@ -145,6 +148,30 @@ export async function createOrderFromCheckoutSession(
       .where(eq(checkoutSessions.id, session.id));
 
     await tx.update(carts).set({ status: "completed" }).where(eq(carts.id, session.cartId));
+
+    await tx
+      .update(paymentAttempts)
+      .set({ orderId, status: "succeeded" })
+      .where(eq(paymentAttempts.providerPaymentIntentId, input.paymentIntentId));
+
+    if (session.couponCode) {
+      const [coupon] = await tx
+        .select()
+        .from(promotionCoupons)
+        .where(eq(promotionCoupons.code, session.couponCode))
+        .limit(1);
+
+      if (coupon) {
+        await tx
+          .update(promotionCoupons)
+          .set({ usageCount: sql`${promotionCoupons.usageCount} + 1` })
+          .where(eq(promotionCoupons.id, coupon.id));
+        await tx
+          .update(promotions)
+          .set({ usageCount: sql`${promotions.usageCount} + 1` })
+          .where(eq(promotions.id, coupon.promotionId));
+      }
+    }
 
     await tx.insert(orderEvents).values({
       id: createOrderId("oevt"),

@@ -12,6 +12,7 @@ import {
 } from "@ecommerce-platform/db/schema";
 import { asc, eq, sql } from "drizzle-orm";
 import { conflict, notFound } from "../../../lib/api-error";
+import { calculatePricing } from "../../promotions";
 import type { CartRow } from "../types";
 
 export function createId(prefix: string) {
@@ -20,7 +21,6 @@ export function createId(prefix: string) {
 
 export async function recalculateCart(cartId: string) {
   const items = await db.select().from(cartItems).where(eq(cartItems.cartId, cartId));
-  const subtotal = items.reduce((total, item) => total + item.unitPrice * item.quantity, 0);
 
   const [cart] = await db.select().from(carts).where(eq(carts.id, cartId)).limit(1);
 
@@ -28,19 +28,16 @@ export async function recalculateCart(cartId: string) {
     throw notFound("CART_NOT_FOUND", "Cart not found");
   }
 
-  const discountTotal = 0;
-  const shippingTotal = 0;
-  const taxTotal = 0;
-  const total = Math.max(subtotal - discountTotal + shippingTotal + taxTotal, 0);
+  const totals = await calculatePricing({ ...cart, items });
 
   await db
     .update(carts)
     .set({
-      subtotal,
-      discountTotal,
-      shippingTotal,
-      taxTotal,
-      total,
+      subtotal: totals.subtotal,
+      discountTotal: totals.discountTotal,
+      shippingTotal: totals.shippingTotal,
+      taxTotal: totals.taxTotal,
+      total: totals.total,
     })
     .where(eq(carts.id, cartId));
 }

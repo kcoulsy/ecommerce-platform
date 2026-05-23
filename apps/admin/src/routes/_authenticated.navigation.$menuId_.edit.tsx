@@ -11,8 +11,14 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const Route = createFileRoute("/_authenticated/navigation/$menuId/edit")({
+export const Route = createFileRoute("/_authenticated/navigation/$menuId_/edit")({
   component: EditNavigationPage,
+});
+
+const menuSchema = z.object({
+  handle: z.string().min(1, "Handle is required"),
+  title: z.string().min(1, "Title is required"),
+  active: z.boolean(),
 });
 
 function EditNavigationPage() {
@@ -51,11 +57,10 @@ function EditNavigationPage() {
       );
     },
     validators: {
-      onSubmit: z.object({
-        handle: z.string().min(1, "Handle is required"),
-        title: z.string().min(1, "Title is required"),
-        active: z.boolean(),
-      }),
+      onSubmit: ({ value }) => {
+        const result = menuSchema.safeParse(value);
+        return result.success ? undefined : result.error.issues.map((i) => i.message);
+      },
     },
   });
 
@@ -104,8 +109,8 @@ function EditNavigationPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-destructive text-xs">
-                  {error?.message}
+                <p key={String(error)} className="text-destructive text-xs">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -124,8 +129,8 @@ function EditNavigationPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-destructive text-xs">
-                  {error?.message}
+                <p key={String(error)} className="text-destructive text-xs">
+                  {String(error)}
                 </p>
               ))}
             </div>

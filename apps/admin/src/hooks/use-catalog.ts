@@ -1,12 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
+import { env } from "@ecommerce-platform/env/web";
+
+const baseURL = env.VITE_SERVER_URL;
 
 export function useCategoriesQuery() {
   return useQuery({
     queryKey: ["admin", "categories"],
     queryFn: async () => {
-      const res = await apiClient.v1.admin.categories.$get();
-      return res.json();
+      const res = await fetch(`${baseURL}/v1/admin/categories`, { credentials: "include" });
+      if (!res.ok) throw new Error(`Failed to fetch categories: ${res.status}`);
+      return res.json() as Promise<{ data: any[] }>;
     },
   });
 }
@@ -15,7 +18,13 @@ export function useCreateCategoryMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: unknown) => {
-      const res = await apiClient.v1.admin.categories.$post({ json: data as never });
+      const res = await fetch(`${baseURL}/v1/admin/categories`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(`Failed to create category: ${res.status}`);
       return res.json();
     },
     onSuccess: () => {
@@ -28,7 +37,13 @@ export function useUpdateCategoryMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: unknown }) => {
-      const res = await apiClient.v1.admin.categories[":categoryId"].$patch({ param: { categoryId: id }, json: data as never });
+      const res = await fetch(`${baseURL}/v1/admin/categories/${id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(`Failed to update category: ${res.status}`);
       return res.json();
     },
     onSuccess: () => {
@@ -41,8 +56,9 @@ export function useCollectionsQuery() {
   return useQuery({
     queryKey: ["admin", "collections"],
     queryFn: async () => {
-      const res = await apiClient.v1.admin.collections.$get();
-      return res.json();
+      const res = await fetch(`${baseURL}/v1/admin/collections`, { credentials: "include" });
+      if (!res.ok) throw new Error(`Failed to fetch collections: ${res.status}`);
+      return res.json() as Promise<{ data: any[] }>;
     },
   });
 }
@@ -51,7 +67,13 @@ export function useCreateCollectionMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: unknown) => {
-      const res = await apiClient.v1.admin.collections.$post({ json: data as never });
+      const res = await fetch(`${baseURL}/v1/admin/collections`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(`Failed to create collection: ${res.status}`);
       return res.json();
     },
     onSuccess: () => {
@@ -64,7 +86,13 @@ export function useUpdateCollectionMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: unknown }) => {
-      const res = await apiClient.v1.admin.collections[":collectionId"].$patch({ param: { collectionId: id }, json: data as never });
+      const res = await fetch(`${baseURL}/v1/admin/collections/${id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(`Failed to update collection: ${res.status}`);
       return res.json();
     },
     onSuccess: () => {
@@ -77,8 +105,9 @@ export function useAttributesQuery() {
   return useQuery({
     queryKey: ["admin", "attributes"],
     queryFn: async () => {
-      const res = await apiClient.v1.admin.attributes.$get();
-      return res.json();
+      const res = await fetch(`${baseURL}/v1/admin/attributes`, { credentials: "include" });
+      if (!res.ok) throw new Error(`Failed to fetch attributes: ${res.status}`);
+      return res.json() as Promise<{ data: any[] }>;
     },
   });
 }
@@ -87,7 +116,13 @@ export function useCreateAttributeMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: unknown) => {
-      const res = await apiClient.v1.admin.attributes.$post({ json: data as never });
+      const res = await fetch(`${baseURL}/v1/admin/attributes`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(`Failed to create attribute: ${res.status}`);
       return res.json();
     },
     onSuccess: () => {
@@ -100,7 +135,13 @@ export function useUpdateAttributeMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: unknown }) => {
-      const res = await apiClient.v1.admin.attributes[":attributeId"].$patch({ param: { attributeId: id }, json: data as never });
+      const res = await fetch(`${baseURL}/v1/admin/attributes/${id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(`Failed to update attribute: ${res.status}`);
       return res.json();
     },
     onSuccess: () => {
@@ -113,8 +154,9 @@ export function useAttributeOptionsQuery(attributeId: string) {
   return useQuery({
     queryKey: ["admin", "attributes", attributeId, "options"],
     queryFn: async () => {
-      const res = await apiClient.v1.admin.attributes[":attributeId"].options.$get({ param: { attributeId } });
-      return res.json();
+      const res = await fetch(`${baseURL}/v1/admin/attributes/${attributeId}/options`, { credentials: "include" });
+      if (!res.ok) throw new Error(`Failed to fetch options: ${res.status}`);
+      return res.json() as Promise<{ data: any[] }>;
     },
     enabled: !!attributeId,
   });

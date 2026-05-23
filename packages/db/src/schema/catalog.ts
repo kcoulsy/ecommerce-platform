@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { integer, index, text, sqliteTable, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { integer, index, real, text, sqliteTable, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { user } from "./auth";
 import { customers } from "./customers";
 
@@ -100,6 +100,8 @@ export const attributes = sqliteTable(
     id: text("id").primaryKey(),
     name: text("name").notNull(),
     slug: text("slug").notNull(),
+    valueType: text("value_type").default("text").notNull(),
+    unit: text("unit"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -143,6 +145,35 @@ export const productAttributes = sqliteTable(
   },
   (table) => [
     uniqueIndex("product_attributes_product_attribute_idx").on(table.productId, table.attributeId),
+  ],
+);
+
+export const productAttributeValues = sqliteTable(
+  "product_attribute_values",
+  {
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    attributeId: text("attribute_id")
+      .notNull()
+      .references(() => attributes.id, { onDelete: "cascade" }),
+    textValue: text("text_value"),
+    numberValue: real("number_value"),
+    booleanValue: boolean("boolean_value"),
+    optionId: text("option_id").references(() => attributeOptions.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("product_attribute_values_product_attribute_idx").on(
+      table.productId,
+      table.attributeId,
+    ),
+    index("product_attribute_values_attribute_id_idx").on(table.attributeId),
+    index("product_attribute_values_option_id_idx").on(table.optionId),
   ],
 );
 
@@ -203,6 +234,35 @@ export const variantAttributeValues = sqliteTable(
       table.attributeId,
     ),
     index("variant_attribute_values_option_id_idx").on(table.optionId),
+  ],
+);
+
+export const variantAttributeOverrides = sqliteTable(
+  "variant_attribute_overrides",
+  {
+    variantId: text("variant_id")
+      .notNull()
+      .references(() => variants.id, { onDelete: "cascade" }),
+    attributeId: text("attribute_id")
+      .notNull()
+      .references(() => attributes.id, { onDelete: "cascade" }),
+    textValue: text("text_value"),
+    numberValue: real("number_value"),
+    booleanValue: boolean("boolean_value"),
+    optionId: text("option_id").references(() => attributeOptions.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("variant_attribute_overrides_variant_attribute_idx").on(
+      table.variantId,
+      table.attributeId,
+    ),
+    index("variant_attribute_overrides_attribute_id_idx").on(table.attributeId),
+    index("variant_attribute_overrides_option_id_idx").on(table.optionId),
   ],
 );
 
@@ -906,6 +966,7 @@ export const productsRelations = relations(products, ({ many }) => ({
   media: many(productMedia),
   variants: many(variants),
   productAttributes: many(productAttributes),
+  attributeValues: many(productAttributeValues),
   productCategories: many(productCategories),
   productCollections: many(productCollections),
 }));
@@ -947,7 +1008,9 @@ export const wishlistItemsRelations = relations(wishlistItems, ({ one }) => ({
 export const attributesRelations = relations(attributes, ({ many }) => ({
   options: many(attributeOptions),
   productAttributes: many(productAttributes),
+  productAttributeValues: many(productAttributeValues),
   variantAttributeValues: many(variantAttributeValues),
+  variantAttributeOverrides: many(variantAttributeOverrides),
 }));
 
 export const attributeOptionsRelations = relations(attributeOptions, ({ one, many }) => ({
@@ -956,6 +1019,8 @@ export const attributeOptionsRelations = relations(attributeOptions, ({ one, man
     references: [attributes.id],
   }),
   variantAttributeValues: many(variantAttributeValues),
+  productAttributeValues: many(productAttributeValues),
+  variantAttributeOverrides: many(variantAttributeOverrides),
 }));
 
 export const productAttributesRelations = relations(productAttributes, ({ one }) => ({
@@ -969,12 +1034,28 @@ export const productAttributesRelations = relations(productAttributes, ({ one })
   }),
 }));
 
+export const productAttributeValuesRelations = relations(productAttributeValues, ({ one }) => ({
+  product: one(products, {
+    fields: [productAttributeValues.productId],
+    references: [products.id],
+  }),
+  attribute: one(attributes, {
+    fields: [productAttributeValues.attributeId],
+    references: [attributes.id],
+  }),
+  option: one(attributeOptions, {
+    fields: [productAttributeValues.optionId],
+    references: [attributeOptions.id],
+  }),
+}));
+
 export const variantsRelations = relations(variants, ({ one, many }) => ({
   product: one(products, {
     fields: [variants.productId],
     references: [products.id],
   }),
   attributeValues: many(variantAttributeValues),
+  attributeOverrides: many(variantAttributeOverrides),
   cartItems: many(cartItems),
   inventory: one(variantInventory, {
     fields: [variants.id],
@@ -993,6 +1074,21 @@ export const variantAttributeValuesRelations = relations(variantAttributeValues,
   }),
   option: one(attributeOptions, {
     fields: [variantAttributeValues.optionId],
+    references: [attributeOptions.id],
+  }),
+}));
+
+export const variantAttributeOverridesRelations = relations(variantAttributeOverrides, ({ one }) => ({
+  variant: one(variants, {
+    fields: [variantAttributeOverrides.variantId],
+    references: [variants.id],
+  }),
+  attribute: one(attributes, {
+    fields: [variantAttributeOverrides.attributeId],
+    references: [attributes.id],
+  }),
+  option: one(attributeOptions, {
+    fields: [variantAttributeOverrides.optionId],
     references: [attributeOptions.id],
   }),
 }));

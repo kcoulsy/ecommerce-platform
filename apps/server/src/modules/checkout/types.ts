@@ -5,6 +5,7 @@ export type CheckoutSessionItemRow = typeof checkoutSessionItems.$inferSelect;
 
 export type CheckoutSessionView = CheckoutSessionRow & {
   items: CheckoutSessionItemRow[];
+  paymentClientSecret?: string | null;
 };
 
 export type CheckoutSessionStatus =

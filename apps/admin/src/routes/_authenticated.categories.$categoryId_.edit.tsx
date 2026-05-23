@@ -6,7 +6,7 @@ import {
   useCategoriesQuery,
   useUpdateCategoryMutation,
 } from "@/hooks/use-catalog";
-import { apiClient } from "@/lib/api-client";
+import { env } from "@ecommerce-platform/env/web";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,20 +24,32 @@ import { toast } from "sonner";
 import z from "zod";
 
 export const Route = createFileRoute(
-  "/_authenticated/categories/$categoryId/edit"
+  "/_authenticated/categories/$categoryId_/edit"
 )({
   component: EditCategoryPage,
+});
+
+const categorySchema = z.object({
+  name: z.string().min(1, "Name is required").max(160),
+  slug: z.string().min(1, "Slug is required").max(180),
+  parentId: z.string().min(1).nullable().optional(),
+  sortOrder: z.number().int().min(0),
+  seoTitle: z.string().max(180).optional(),
+  seoDescription: z.string().max(320).optional(),
+  active: z.boolean(),
 });
 
 function EditCategoryPage() {
   const { categoryId } = Route.useParams();
   const navigate = useNavigate();
 
+  const baseURL = env.VITE_SERVER_URL;
+
   const categoryQuery = useQuery({
     queryKey: ["admin", "categories", categoryId],
     queryFn: async () => {
-      const res = await apiClient.v1.admin.categories[":categoryId"].$get({
-        param: { categoryId },
+      const res = await fetch(`${baseURL}/v1/admin/categories/${categoryId}`, {
+        credentials: "include",
       });
       return res.json();
     },
@@ -47,7 +59,7 @@ function EditCategoryPage() {
   const categoriesQuery = useCategoriesQuery();
   const updateCategory = useUpdateCategoryMutation();
 
-  const allCategories = (categoriesQuery.data?.data ?? []).filter(
+  const allCategories = ((categoriesQuery.data?.data ?? []) as any[]).filter(
     (c) => c.id !== categoryId
   );
 
@@ -80,15 +92,10 @@ function EditCategoryPage() {
       }
     },
     validators: {
-      onSubmit: z.object({
-        name: z.string().min(1, "Name is required").max(160),
-        slug: z.string().min(1, "Slug is required").max(180),
-        parentId: z.string().min(1).nullable().optional(),
-        sortOrder: z.number().int().min(0),
-        seoTitle: z.string().max(180).optional(),
-        seoDescription: z.string().max(320).optional(),
-        active: z.boolean(),
-      }),
+      onSubmit: ({ value }) => {
+        const result = categorySchema.safeParse(value);
+        return result.success ? undefined : result.error.issues.map((i) => i.message);
+      },
     },
   });
 
@@ -141,8 +148,8 @@ function EditCategoryPage() {
                     onChange={(e) => field.handleChange(e.target.value)}
                   />
                   {field.state.meta.errors.map((error) => (
-                    <p key={error?.message} className="text-xs text-red-500">
-                      {error?.message}
+                    <p key={String(error)} className="text-xs text-red-500">
+                      {String(error)}
                     </p>
                   ))}
                 </div>
@@ -161,8 +168,8 @@ function EditCategoryPage() {
                     onChange={(e) => field.handleChange(e.target.value)}
                   />
                   {field.state.meta.errors.map((error) => (
-                    <p key={error?.message} className="text-xs text-red-500">
-                      {error?.message}
+                    <p key={String(error)} className="text-xs text-red-500">
+                      {String(error)}
                     </p>
                   ))}
                 </div>
@@ -210,8 +217,8 @@ function EditCategoryPage() {
                     }
                   />
                   {field.state.meta.errors.map((error) => (
-                    <p key={error?.message} className="text-xs text-red-500">
-                      {error?.message}
+                    <p key={String(error)} className="text-xs text-red-500">
+                      {String(error)}
                     </p>
                   ))}
                 </div>

@@ -46,3 +46,19 @@ export const updateOrderStatusSchema = z.object({
   paymentStatus: paymentStatusSchema.optional(),
   fulfillmentStatus: fulfillmentStatusSchema.optional(),
 });
+
+export const createRefundSchema = z.object({
+  reason: z.string().trim().min(1).max(320).optional(),
+  restock: z.boolean(),
+  idempotencyKey: z.string().trim().min(1).max(160).optional(),
+  items: z
+    .array(
+      z.object({
+        orderItemId: z.string().trim().min(1).max(160),
+        quantity: z.number().int().positive(),
+        amount: z.number().int().positive().optional(),
+        restock: z.boolean().optional(),
+      }),
+    )
+    .min(1),
+});

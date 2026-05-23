@@ -3,6 +3,7 @@ import { inventoryPolicySchema } from "../../inventory/schemas";
 import { z } from "@hono/zod-openapi";
 
 export const productStatusSchema = z.enum(["draft", "active", "archived"]);
+export const attributeValueTypeSchema = z.enum(["text", "number", "boolean", "option"]);
 
 export const listProductsQuerySchema = paginationQuerySchema.extend({
   category: z.string().min(1).optional(),
@@ -16,6 +17,14 @@ const mediaInputSchema = z.object({
   sortOrder: z.number().int().min(0).default(0),
 });
 
+const typedAttributeValueInputSchema = z.object({
+  attributeId: z.string().min(1),
+  textValue: z.string().max(10_000).optional(),
+  numberValue: z.number().nonnegative().optional(),
+  booleanValue: z.boolean().optional(),
+  optionId: z.string().min(1).optional(),
+});
+
 export const createProductSchema = z.object({
   name: z.string().min(1).max(160),
   slug: z.string().min(1).max(180),
@@ -24,6 +33,7 @@ export const createProductSchema = z.object({
   seoTitle: z.string().max(180).optional(),
   seoDescription: z.string().max(320).optional(),
   media: z.array(mediaInputSchema).default([]),
+  attributes: z.array(typedAttributeValueInputSchema).optional(),
   attributeIds: z.array(z.string().min(1)).default([]),
   categoryIds: z.array(z.string().min(1)).default([]),
   collectionIds: z.array(z.string().min(1)).default([]),
@@ -31,6 +41,7 @@ export const createProductSchema = z.object({
 
 export const updateProductSchema = createProductSchema.partial().extend({
   media: z.array(mediaInputSchema).optional(),
+  attributes: z.array(typedAttributeValueInputSchema).optional(),
   attributeIds: z.array(z.string().min(1)).optional(),
   categoryIds: z.array(z.string().min(1)).optional(),
   collectionIds: z.array(z.string().min(1)).optional(),
@@ -53,6 +64,7 @@ export const createVariantSchema = z.object({
     .optional(),
   mediaUrl: z.url().optional(),
   active: z.boolean().default(true),
+  attributeOverrides: z.array(typedAttributeValueInputSchema).default([]),
   attributes: z
     .array(
       z.object({
@@ -83,6 +95,8 @@ export const updateVariantSchema = createVariantSchema.omit({ inventory: true })
 export const upsertAttributeSchema = z.object({
   name: z.string().min(1).max(120),
   slug: z.string().min(1).max(140),
+  valueType: attributeValueTypeSchema.default("text"),
+  unit: z.string().min(1).max(32).optional(),
 });
 
 export const upsertAttributeOptionSchema = z.object({

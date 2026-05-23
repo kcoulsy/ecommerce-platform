@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -38,7 +40,9 @@ export const Route = createFileRoute("/_authenticated/inventory/")({
 });
 
 function InventoryPage() {
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, status } = useInventoryQuery();
+  const [lowStock, setLowStock] = useState(false);
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, status, isLoading } =
+    useInventoryQuery({ lowStock });
   const [adjustVariantId, setAdjustVariantId] = useState<string | null>(null);
 
   const items = data?.pages.flatMap((page) => page.data) ?? [];
@@ -46,6 +50,17 @@ function InventoryPage() {
   return (
     <div className="space-y-4">
       <AdminPageHeader title="Inventory" description="Manage inventory levels across variants." />
+
+      <div className="flex items-center space-x-2">
+        <Checkbox
+          id="low-stock"
+          checked={lowStock}
+          onCheckedChange={(checked) => setLowStock(!!checked)}
+        />
+        <Label htmlFor="low-stock" className="cursor-pointer text-sm font-medium">
+          Low Stock Only
+        </Label>
+      </div>
 
       <div className="rounded-none border bg-card ring-1 ring-foreground/10">
         <Table>
@@ -60,12 +75,31 @@ function InventoryPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {status === "pending" && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">
-                  Loading...
-                </TableCell>
-              </TableRow>
+            {isLoading && (
+              <>
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell>
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-32" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-12" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-12" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-20" />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Skeleton className="ml-auto h-8 w-16" />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </>
             )}
             {status === "error" && (
               <TableRow>
@@ -74,7 +108,7 @@ function InventoryPage() {
                 </TableCell>
               </TableRow>
             )}
-            {items.length === 0 && status === "success" && (
+            {items.length === 0 && !isLoading && status === "success" && (
               <TableRow>
                 <TableCell colSpan={6} className="text-center text-muted-foreground">
                   No inventory items found.

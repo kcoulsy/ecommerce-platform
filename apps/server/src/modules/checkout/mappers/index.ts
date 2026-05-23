@@ -17,6 +17,7 @@ export function mapCheckoutSession(session: CheckoutSessionView) {
     total: session.total,
     paymentProvider: session.paymentProvider,
     paymentIntentId: session.paymentIntentId,
+    paymentClientSecret: session.paymentClientSecret ?? null,
     expiresAt: session.expiresAt.toISOString(),
     items: session.items.map(mapCheckoutSessionItem),
     createdAt: session.createdAt.toISOString(),

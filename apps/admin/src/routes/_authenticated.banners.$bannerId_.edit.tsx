@@ -11,8 +11,17 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const Route = createFileRoute("/_authenticated/banners/$bannerId/edit")({
+export const Route = createFileRoute("/_authenticated/banners/$bannerId_/edit")({
   component: EditBannerPage,
+});
+
+const bannerSchema = z.object({
+  blockKey: z.string().min(1, "Block key is required"),
+  title: z.string().min(1, "Title is required"),
+  message: z.string().min(1, "Message is required"),
+  active: z.boolean(),
+  startsAt: z.string().optional(),
+  endsAt: z.string().optional(),
 });
 
 function EditBannerPage() {
@@ -57,14 +66,10 @@ function EditBannerPage() {
       );
     },
     validators: {
-      onSubmit: z.object({
-        blockKey: z.string().min(1, "Block key is required"),
-        title: z.string().min(1, "Title is required"),
-        message: z.string().min(1, "Message is required"),
-        active: z.boolean(),
-        startsAt: z.string().optional(),
-        endsAt: z.string().optional(),
-      }),
+      onSubmit: ({ value }) => {
+        const result = bannerSchema.safeParse(value);
+        return result.success ? undefined : result.error.issues.map((i) => i.message);
+      },
     },
   });
 
@@ -122,8 +127,8 @@ function EditBannerPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-destructive text-xs">
-                  {error?.message}
+                <p key={String(error)} className="text-destructive text-xs">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -142,8 +147,8 @@ function EditBannerPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-destructive text-xs">
-                  {error?.message}
+                <p key={String(error)} className="text-destructive text-xs">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -162,8 +167,8 @@ function EditBannerPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-destructive text-xs">
-                  {error?.message}
+                <p key={String(error)} className="text-destructive text-xs">
+                  {String(error)}
                 </p>
               ))}
             </div>

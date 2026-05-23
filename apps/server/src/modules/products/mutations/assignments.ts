@@ -1,10 +1,13 @@
 import {
+  productAttributeValues,
   productAttributes,
   productCategories,
   productCollections,
 } from "@ecommerce-platform/db/schema";
 import type { db } from "@ecommerce-platform/db";
 import { eq } from "drizzle-orm";
+import type { TypedAttributeValueInput, ValidatedAttributeValue } from "./attribute-values";
+import { validateAttributeValues } from "./attribute-values";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -12,12 +15,41 @@ export async function replaceProductAssignments(
   tx: Transaction,
   productId: string,
   input: {
+    attributes?: TypedAttributeValueInput[];
     attributeIds?: string[];
     categoryIds?: string[];
     collectionIds?: string[];
   },
 ) {
-  if (input.attributeIds) {
+  if (input.attributes) {
+    const values = (await validateAttributeValues(input.attributes, { sparse: false })).filter(
+      (value): value is ValidatedAttributeValue => value !== null,
+    );
+    const attributeIds = values.map((value) => value.attributeId);
+
+    await tx.delete(productAttributeValues).where(eq(productAttributeValues.productId, productId));
+    await tx.delete(productAttributes).where(eq(productAttributes.productId, productId));
+
+    if (attributeIds.length > 0) {
+      await tx.insert(productAttributes).values(
+        attributeIds.map((attributeId) => ({
+          productId,
+          attributeId,
+        })),
+      );
+      await tx.insert(productAttributeValues).values(
+        values.map((value) => ({
+          productId,
+          attributeId: value.attributeId,
+          textValue: value.textValue,
+          numberValue: value.numberValue,
+          booleanValue: value.booleanValue,
+          optionId: value.optionId,
+        })),
+      );
+    }
+  } else if (input.attributeIds) {
+    await tx.delete(productAttributeValues).where(eq(productAttributeValues.productId, productId));
     await tx.delete(productAttributes).where(eq(productAttributes.productId, productId));
 
     if (input.attributeIds.length > 0) {

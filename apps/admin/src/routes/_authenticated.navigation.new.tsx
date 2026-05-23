@@ -13,6 +13,12 @@ export const Route = createFileRoute("/_authenticated/navigation/new")({
   component: NewNavigationPage,
 });
 
+const menuSchema = z.object({
+  handle: z.string().min(1, "Handle is required"),
+  title: z.string().min(1, "Title is required"),
+  active: z.boolean(),
+});
+
 function NewNavigationPage() {
   const navigate = useNavigate();
   const createMenu = useCreateNavigationMenuMutation();
@@ -42,11 +48,10 @@ function NewNavigationPage() {
       );
     },
     validators: {
-      onSubmit: z.object({
-        handle: z.string().min(1, "Handle is required"),
-        title: z.string().min(1, "Title is required"),
-        active: z.boolean(),
-      }),
+      onSubmit: ({ value }) => {
+        const result = menuSchema.safeParse(value);
+        return result.success ? undefined : result.error.issues.map((i) => i.message);
+      },
     },
   });
 
@@ -74,8 +79,8 @@ function NewNavigationPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-destructive text-xs">
-                  {error?.message}
+                <p key={String(error)} className="text-destructive text-xs">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -94,8 +99,8 @@ function NewNavigationPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-destructive text-xs">
-                  {error?.message}
+                <p key={String(error)} className="text-destructive text-xs">
+                  {String(error)}
                 </p>
               ))}
             </div>

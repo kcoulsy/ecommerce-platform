@@ -16,8 +16,15 @@ import {
 } from "@/components/ui/select";
 import { useCustomerQuery, useUpdateCustomerMutation } from "@/hooks/use-customers";
 
-export const Route = createFileRoute("/_authenticated/customers/$customerId/edit")({
+export const Route = createFileRoute("/_authenticated/customers/$customerId_/edit")({
   component: EditCustomerPage,
+});
+
+const customerSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  email: z.email("Invalid email address"),
+  phone: z.string().min(1, "Phone is required"),
+  status: z.string().min(1, "Status is required"),
 });
 
 function EditCustomerPage() {
@@ -50,12 +57,10 @@ function EditCustomerPage() {
       );
     },
     validators: {
-      onSubmit: z.object({
-        name: z.string().min(1, "Name is required"),
-        email: z.email("Invalid email address"),
-        phone: z.string().min(1, "Phone is required"),
-        status: z.string().min(1, "Status is required"),
-      }),
+      onSubmit: ({ value }) => {
+        const result = customerSchema.safeParse(value);
+        return result.success ? undefined : result.error.issues.map((i) => i.message);
+      },
     },
   });
 
@@ -86,8 +91,8 @@ function EditCustomerPage() {
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
                 {field.state.meta.errors.map((error) => (
-                  <p key={error?.message} className="text-red-500">
-                    {error?.message}
+                  <p key={String(error)} className="text-red-500">
+                    {String(error)}
                   </p>
                 ))}
               </div>
@@ -107,8 +112,8 @@ function EditCustomerPage() {
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
                 {field.state.meta.errors.map((error) => (
-                  <p key={error?.message} className="text-red-500">
-                    {error?.message}
+                  <p key={String(error)} className="text-red-500">
+                    {String(error)}
                   </p>
                 ))}
               </div>
@@ -128,8 +133,8 @@ function EditCustomerPage() {
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
                 {field.state.meta.errors.map((error) => (
-                  <p key={error?.message} className="text-red-500">
-                    {error?.message}
+                  <p key={String(error)} className="text-red-500">
+                    {String(error)}
                   </p>
                 ))}
               </div>
@@ -153,8 +158,8 @@ function EditCustomerPage() {
                   </SelectContent>
                 </Select>
                 {field.state.meta.errors.map((error) => (
-                  <p key={error?.message} className="text-red-500">
-                    {error?.message}
+                  <p key={String(error)} className="text-red-500">
+                    {String(error)}
                   </p>
                 ))}
               </div>

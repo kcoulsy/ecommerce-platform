@@ -20,6 +20,13 @@ export const Route = createFileRoute("/_authenticated/customers/new")({
   component: NewCustomerPage,
 });
 
+const customerSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  email: z.email("Invalid email address"),
+  phone: z.string().min(1, "Phone is required"),
+  status: z.string().min(1, "Status is required"),
+});
+
 function NewCustomerPage() {
   const navigate = useNavigate({ from: "/customers/new" });
   const createMutation = useCreateCustomerMutation();
@@ -43,12 +50,10 @@ function NewCustomerPage() {
       });
     },
     validators: {
-      onSubmit: z.object({
-        name: z.string().min(1, "Name is required"),
-        email: z.email("Invalid email address"),
-        phone: z.string().min(1, "Phone is required"),
-        status: z.string().min(1, "Status is required"),
-      }),
+      onSubmit: ({ value }) => {
+        const result = customerSchema.safeParse(value);
+        return result.success ? undefined : result.error.issues.map((i) => i.message);
+      },
     },
   });
 
@@ -76,8 +81,8 @@ function NewCustomerPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -97,8 +102,8 @@ function NewCustomerPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -118,8 +123,8 @@ function NewCustomerPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -132,7 +137,7 @@ function NewCustomerPage() {
               <Label htmlFor={field.name}>Status</Label>
               <Select
                 value={field.state.value}
-                onValueChange={(value) => field.handleChange(value)}
+                onValueChange={(value) => field.handleChange(value!)}
               >
                 <SelectTrigger id={field.name}>
                   <SelectValue placeholder="Select status" />
@@ -143,8 +148,8 @@ function NewCustomerPage() {
                 </SelectContent>
               </Select>
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>

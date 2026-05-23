@@ -1,13 +1,16 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
+import { env } from "@ecommerce-platform/env/web";
+
+const baseURL = env.VITE_SERVER_URL;
 
 export function useFulfillmentsQuery(orderId?: string) {
   return useQuery({
     queryKey: ["admin", "fulfillments", orderId ?? "all"],
     queryFn: async () => {
       if (orderId) {
-        const res = await apiClient.v1.admin.orders[":orderId"].fulfillments.$get({ param: { orderId } });
-        return res.json();
+        const res = await fetch(`${baseURL}/v1/admin/orders/${orderId}/fulfillments`, { credentials: "include" });
+        if (!res.ok) throw new Error(`Failed to fetch fulfillments: ${res.status}`);
+        return res.json() as Promise<{ data: any[] }>;
       }
       return { data: [] };
     },
@@ -19,7 +22,13 @@ export function useCreateFulfillmentMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ orderId, data }: { orderId: string; data: unknown }) => {
-      const res = await apiClient.v1.admin.orders[":orderId"].fulfillments.$post({ param: { orderId }, json: data as never });
+      const res = await fetch(`${baseURL}/v1/admin/orders/${orderId}/fulfillments`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(`Failed to create fulfillment: ${res.status}`);
       return res.json();
     },
     onSuccess: (_, variables) => {
@@ -34,7 +43,13 @@ export function useUpdateFulfillmentMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: unknown }) => {
-      const res = await apiClient.v1.admin.fulfillments[":fulfillmentId"].$patch({ param: { fulfillmentId: id }, json: data as never });
+      const res = await fetch(`${baseURL}/v1/admin/fulfillments/${id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(`Failed to update fulfillment: ${res.status}`);
       return res.json();
     },
     onSuccess: () => {
@@ -48,7 +63,11 @@ export function useCancelFulfillmentMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const res = await apiClient.v1.admin.fulfillments[":fulfillmentId"].cancel.$post({ param: { fulfillmentId: id } });
+      const res = await fetch(`${baseURL}/v1/admin/fulfillments/${id}/cancel`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error(`Failed to cancel fulfillment: ${res.status}`);
       return res.json();
     },
     onSuccess: () => {

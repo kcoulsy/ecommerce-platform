@@ -21,11 +21,21 @@ export const Route = createFileRoute("/_authenticated/categories/new")({
   component: NewCategoryPage,
 });
 
+const categorySchema = z.object({
+  name: z.string().min(1, "Name is required").max(160),
+  slug: z.string().min(1, "Slug is required").max(180),
+  parentId: z.string().min(1).nullable().optional(),
+  sortOrder: z.number().int().min(0),
+  seoTitle: z.string().max(180).optional(),
+  seoDescription: z.string().max(320).optional(),
+  active: z.boolean(),
+});
+
 function NewCategoryPage() {
   const navigate = useNavigate();
   const createCategory = useCreateCategoryMutation();
   const categoriesQuery = useCategoriesQuery();
-  const allCategories = categoriesQuery.data?.data ?? [];
+  const allCategories = (categoriesQuery.data?.data ?? []) as any[];
 
   const form = useForm({
     defaultValues: {
@@ -53,15 +63,10 @@ function NewCategoryPage() {
       }
     },
     validators: {
-      onSubmit: z.object({
-        name: z.string().min(1, "Name is required").max(160),
-        slug: z.string().min(1, "Slug is required").max(180),
-        parentId: z.string().min(1).nullable().optional(),
-        sortOrder: z.number().int().min(0),
-        seoTitle: z.string().max(180).optional(),
-        seoDescription: z.string().max(320).optional(),
-        active: z.boolean(),
-      }),
+      onSubmit: ({ value }) => {
+        const result = categorySchema.safeParse(value);
+        return result.success ? undefined : result.error.issues.map((i) => i.message);
+      },
     },
   });
 
@@ -93,8 +98,8 @@ function NewCategoryPage() {
                     onChange={(e) => field.handleChange(e.target.value)}
                   />
                   {field.state.meta.errors.map((error) => (
-                    <p key={error?.message} className="text-xs text-red-500">
-                      {error?.message}
+                    <p key={String(error)} className="text-xs text-red-500">
+                      {String(error)}
                     </p>
                   ))}
                 </div>
@@ -113,8 +118,8 @@ function NewCategoryPage() {
                     onChange={(e) => field.handleChange(e.target.value)}
                   />
                   {field.state.meta.errors.map((error) => (
-                    <p key={error?.message} className="text-xs text-red-500">
-                      {error?.message}
+                    <p key={String(error)} className="text-xs text-red-500">
+                      {String(error)}
                     </p>
                   ))}
                 </div>
@@ -162,8 +167,8 @@ function NewCategoryPage() {
                     }
                   />
                   {field.state.meta.errors.map((error) => (
-                    <p key={error?.message} className="text-xs text-red-500">
-                      {error?.message}
+                    <p key={String(error)} className="text-xs text-red-500">
+                      {String(error)}
                     </p>
                   ))}
                 </div>

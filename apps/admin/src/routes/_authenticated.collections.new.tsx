@@ -55,7 +55,10 @@ function CollectionsNewPage() {
       );
     },
     validators: {
-      onSubmit: collectionSchema,
+      onSubmit: ({ value }) => {
+        const result = collectionSchema.safeParse(value);
+        return result.success ? undefined : result.error.issues.map((i) => i.message);
+      },
     },
   });
 
@@ -83,8 +86,8 @@ function CollectionsNewPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-sm text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-sm text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -103,8 +106,8 @@ function CollectionsNewPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-sm text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-sm text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -123,8 +126,8 @@ function CollectionsNewPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-sm text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-sm text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -144,8 +147,8 @@ function CollectionsNewPage() {
                 onChange={(e) => field.handleChange(Number(e.target.value))}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-sm text-red-500">
-                  {error?.message}
+                <p key={String(error)} className="text-sm text-red-500">
+                  {String(error)}
                 </p>
               ))}
             </div>

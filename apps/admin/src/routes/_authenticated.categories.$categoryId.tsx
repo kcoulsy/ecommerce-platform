@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
+import { env } from "@ecommerce-platform/env/web";
 import {
   Card,
   CardContent,
@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute(
   "/_authenticated/categories/$categoryId"
@@ -18,11 +19,13 @@ export const Route = createFileRoute(
 
 function CategoryDetailPage() {
   const { categoryId } = Route.useParams();
+  const baseURL = env.VITE_SERVER_URL;
+
   const categoryQuery = useQuery({
     queryKey: ["admin", "categories", categoryId],
     queryFn: async () => {
-      const res = await apiClient.v1.admin.categories[":categoryId"].$get({
-        param: { categoryId },
+      const res = await fetch(`${baseURL}/v1/admin/categories/${categoryId}`, {
+        credentials: "include",
       });
       return res.json();
     },
@@ -32,7 +35,49 @@ function CategoryDetailPage() {
   const category = categoryQuery.data?.data;
 
   if (categoryQuery.isLoading) {
-    return <div className="text-xs">Loading...</div>;
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+          <Skeleton className="h-9 w-16" />
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-5 w-20" />
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-3/4" />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-5 w-12" />
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (categoryQuery.isError) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-2 py-12">
+        <p className="text-xs text-destructive">Failed to load category.</p>
+        <Button variant="outline" size="sm" className="text-xs" onClick={() => categoryQuery.refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
   }
 
   if (!category) {

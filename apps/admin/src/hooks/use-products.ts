@@ -1,14 +1,28 @@
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client";
+import { env } from "@ecommerce-platform/env/web";
 
-export function useProductsQuery() {
+const baseURL = env.VITE_SERVER_URL;
+
+async function errorMessage(res: Response, fallback: string) {
+  try {
+    const body = (await res.json()) as { error?: { message?: string } };
+    return body.error?.message ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function useProductsQuery(filters?: { status?: string }) {
   return useInfiniteQuery({
-    queryKey: ["admin", "products"],
+    queryKey: ["admin", "products", filters],
     queryFn: async ({ pageParam }) => {
-      const res = await apiClient.v1.admin.products.$get({
-        query: { limit: "24", cursor: pageParam },
-      });
-      return res.json();
+      const url = new URL("/v1/admin/products", baseURL);
+      url.searchParams.set("limit", "24");
+      if (pageParam) url.searchParams.set("cursor", pageParam);
+      if (filters?.status) url.searchParams.set("status", filters.status);
+      const res = await fetch(url, { credentials: "include" });
+      if (!res.ok) throw new Error(`Failed to fetch products: ${res.status}`);
+      return res.json() as Promise<{ data: any[]; pageInfo: { nextCursor: string | null; hasNextPage: boolean } }>;
     },
     getNextPageParam: (lastPage) => lastPage.pageInfo.nextCursor ?? undefined,
     initialPageParam: undefined as string | undefined,
@@ -19,8 +33,9 @@ export function useProductQuery(id: string) {
   return useQuery({
     queryKey: ["admin", "products", id],
     queryFn: async () => {
-      const res = await apiClient.v1.admin.products[":id"].$get({ param: { id } });
-      return res.json();
+      const res = await fetch(`${baseURL}/v1/admin/products/${id}`, { credentials: "include" });
+      if (!res.ok) throw new Error(`Failed to fetch product: ${res.status}`);
+      return res.json() as Promise<{ data: any }>;
     },
     enabled: !!id,
   });
@@ -30,7 +45,13 @@ export function useCreateProductMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: unknown) => {
-      const res = await apiClient.v1.admin.products.$post({ json: data as never });
+      const res = await fetch(`${baseURL}/v1/admin/products`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(await errorMessage(res, `Failed to create product: ${res.status}`));
       return res.json();
     },
     onSuccess: () => {
@@ -43,7 +64,13 @@ export function useUpdateProductMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: unknown }) => {
-      const res = await apiClient.v1.admin.products[":id"].$patch({ param: { id }, json: data as never });
+      const res = await fetch(`${baseURL}/v1/admin/products/${id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(await errorMessage(res, `Failed to update product: ${res.status}`));
       return res.json();
     },
     onSuccess: (_, variables) => {
@@ -57,7 +84,11 @@ export function useArchiveProductMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
-      const res = await apiClient.v1.admin.products[":id"].$delete({ param: { id } });
+      const res = await fetch(`${baseURL}/v1/admin/products/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error(await errorMessage(res, `Failed to archive product: ${res.status}`));
       return res.json();
     },
     onSuccess: () => {
@@ -70,9 +101,76 @@ export function useProductVariantsQuery(productId: string) {
   return useQuery({
     queryKey: ["admin", "products", productId, "variants"],
     queryFn: async () => {
-      const res = await apiClient.v1.products[":productId"].variants.$get({ param: { productId } });
-      return res.json();
+      const res = await fetch(`${baseURL}/v1/products/${productId}/variants`, { credentials: "include" });
+      if (!res.ok) throw new Error(`Failed to fetch variants: ${res.status}`);
+      return res.json() as Promise<{ data: any[] }>;
     },
     enabled: !!productId,
+  });
+}
+
+export function useCreateVariantMutation(productId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: unknown) => {
+      const res = await fetch(`${baseURL}/v1/admin/products/${productId}/variants`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(await errorMessage(res, `Failed to create variant: ${res.status}`));
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "products", productId] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "products", productId, "variants"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "inventory"] });
+    },
+  });
+}
+
+export function useUpdateVariantMutation(productId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: unknown }) => {
+      const res = await fetch(`${baseURL}/v1/admin/variants/${id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(await errorMessage(res, `Failed to update variant: ${res.status}`));
+      return res.json();
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "products", productId] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "products", productId, "variants"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "inventory"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "inventory", variables.id] });
+    },
+  });
+}
+
+export function useDeactivateVariantMutation(productId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`${baseURL}/v1/admin/variants/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error(await errorMessage(res, `Failed to deactivate variant: ${res.status}`));
+      return res.json();
+    },
+    onSuccess: (_, variantId) => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "products", productId] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "products", productId, "variants"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "inventory"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "inventory", variantId] });
+    },
   });
 }

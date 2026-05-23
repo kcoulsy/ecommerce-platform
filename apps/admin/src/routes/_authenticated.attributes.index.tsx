@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/attributes/")({
 
 function AttributesIndexPage() {
   const { data, isLoading } = useAttributesQuery();
-  const attributes = data?.data ?? [];
+  const attributes = (data?.data ?? []) as any[];
 
   return (
     <div className="space-y-4">
@@ -59,7 +59,7 @@ function AttributesIndexPage() {
                   <TableCell>{attribute.slug}</TableCell>
                   <TableCell>
                     <Button variant="ghost" size="sm" asChild>
-                      <Link to={`/attributes/${attribute.id}`}>View</Link>
+                      <Link to="/attributes/$attributeId" params={{ attributeId: String(attribute.id) }}>View</Link>
                     </Button>
                   </TableCell>
                 </TableRow>

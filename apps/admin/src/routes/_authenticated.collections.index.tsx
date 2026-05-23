@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/collections/")({
 
 function CollectionsIndexPage() {
   const { data, isLoading } = useCollectionsQuery();
-  const collections = data?.data ?? [];
+  const collections = (data?.data ?? []) as any[];
 
   return (
     <div className="space-y-4">
@@ -67,7 +67,7 @@ function CollectionsIndexPage() {
                   </TableCell>
                   <TableCell>
                     <Button variant="ghost" size="sm" asChild>
-                      <Link to={`/collections/${collection.id}`}>View</Link>
+                      <Link to="/collections/$collectionId" params={{ collectionId: String(collection.id) }}>View</Link>
                     </Button>
                   </TableCell>
                 </TableRow>

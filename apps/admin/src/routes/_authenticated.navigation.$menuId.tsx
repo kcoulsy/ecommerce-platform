@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated/navigation/$menuId")({
 
 function NavigationDetailPage() {
   const { menuId } = Route.useParams();
-  const { data, status } = useNavigationMenuQuery(menuId);
+  const { data, isLoading, isError, refetch } = useNavigationMenuQuery(menuId);
 
   const menu = data?.data;
 
@@ -27,15 +27,27 @@ function NavigationDetailPage() {
         </Button>
       </div>
 
-      {status === "pending" && (
-        <div className="space-y-4">
-          <Skeleton className="h-8 w-1/3" />
-          <Skeleton className="h-24 w-full" />
-        </div>
+      {isLoading && (
+        <Card>
+          <CardHeader>
+            <div className="space-y-2">
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <Skeleton className="h-4 w-1/2" />
+          </CardContent>
+        </Card>
       )}
 
-      {status === "error" && (
-        <p className="text-destructive">Failed to load navigation menu.</p>
+      {isError && (
+        <div className="flex flex-col items-center justify-center gap-2 py-12">
+          <p className="text-xs text-destructive">Failed to load navigation menu.</p>
+          <Button variant="outline" size="sm" className="text-xs" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </div>
       )}
 
       {menu && (

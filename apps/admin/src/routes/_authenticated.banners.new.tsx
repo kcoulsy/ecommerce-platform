@@ -13,6 +13,15 @@ export const Route = createFileRoute("/_authenticated/banners/new")({
   component: NewBannerPage,
 });
 
+const bannerSchema = z.object({
+  blockKey: z.string().min(1, "Block key is required"),
+  title: z.string().min(1, "Title is required"),
+  message: z.string().min(1, "Message is required"),
+  active: z.boolean(),
+  startsAt: z.string().optional(),
+  endsAt: z.string().optional(),
+});
+
 function NewBannerPage() {
   const navigate = useNavigate();
   const createBanner = useCreateBannerMutation();
@@ -48,14 +57,10 @@ function NewBannerPage() {
       );
     },
     validators: {
-      onSubmit: z.object({
-        blockKey: z.string().min(1, "Block key is required"),
-        title: z.string().min(1, "Title is required"),
-        message: z.string().min(1, "Message is required"),
-        active: z.boolean(),
-        startsAt: z.string().optional(),
-        endsAt: z.string().optional(),
-      }),
+      onSubmit: ({ value }) => {
+        const result = bannerSchema.safeParse(value);
+        return result.success ? undefined : result.error.issues.map((i) => i.message);
+      },
     },
   });
 
@@ -83,8 +88,8 @@ function NewBannerPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-destructive text-xs">
-                  {error?.message}
+                <p key={String(error)} className="text-destructive text-xs">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -103,8 +108,8 @@ function NewBannerPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-destructive text-xs">
-                  {error?.message}
+                <p key={String(error)} className="text-destructive text-xs">
+                  {String(error)}
                 </p>
               ))}
             </div>
@@ -123,8 +128,8 @@ function NewBannerPage() {
                 onChange={(e) => field.handleChange(e.target.value)}
               />
               {field.state.meta.errors.map((error) => (
-                <p key={error?.message} className="text-destructive text-xs">
-                  {error?.message}
+                <p key={String(error)} className="text-destructive text-xs">
+                  {String(error)}
                 </p>
               ))}
             </div>

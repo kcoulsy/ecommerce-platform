@@ -1,45 +1,149 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { toast } from "sonner";
 import {
+  useCreateVariantMutation,
+  useDeactivateVariantMutation,
   useProductQuery,
-  useProductVariantsQuery,
+  useUpdateVariantMutation,
 } from "@/hooks/use-products";
+import { useAttributeOptionsQuery } from "@/hooks/use-catalog";
+import { useUpdateInventoryMutation } from "@/hooks/use-inventory";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Edit2Icon, PlusIcon, Trash2Icon } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/products/$productId")({
   component: ProductDetailPage,
 });
 
+type InventoryPolicy = "deny_when_out_of_stock" | "allow_backorder";
+
+type VariantFormValues = {
+  sku: string;
+  price: string;
+  compareAtPrice: string;
+  currency: string;
+  inventoryPolicy: InventoryPolicy;
+  weightGrams: string;
+  width: string;
+  height: string;
+  depth: string;
+  dimensionUnit: string;
+  mediaUrl: string;
+  active: boolean;
+  quantityOnHand: string;
+  quantityReserved: string;
+  lowStockThreshold: string;
+  selectedOptions: Record<string, string>;
+};
+
 function ProductDetailPage() {
   const { productId } = Route.useParams();
   const productQuery = useProductQuery(productId);
-  const variantsQuery = useProductVariantsQuery(productId);
   const product = productQuery.data?.data;
+  const [variantDialog, setVariantDialog] = useState<{ mode: "create" | "edit"; variant?: any } | null>(null);
+  const deactivateVariant = useDeactivateVariantMutation(productId);
 
   if (productQuery.isLoading) {
-    return <div className="text-xs">Loading...</div>;
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+          <Skeleton className="h-9 w-16" />
+        </div>
+        <Tabs defaultValue="details">
+          <TabsList variant="line">
+            <TabsTrigger value="details">Details</TabsTrigger>
+            <TabsTrigger value="variants">Variants</TabsTrigger>
+            <TabsTrigger value="media">Media</TabsTrigger>
+            <TabsTrigger value="categories">Categories & Collections</TabsTrigger>
+            <TabsTrigger value="attributes">Attributes</TabsTrigger>
+          </TabsList>
+          <TabsContent value="details">
+            <div className="grid gap-4 md:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <Skeleton className="h-5 w-20" />
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-3/4" />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <Skeleton className="h-5 w-12" />
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-full" />
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+    );
+  }
+
+  if (productQuery.isError) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-2 py-12">
+        <p className="text-xs text-destructive">Failed to load product.</p>
+        <Button variant="outline" size="sm" className="text-xs" onClick={() => productQuery.refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
   }
 
   if (!product) {
     return <div className="text-xs">Product not found</div>;
   }
 
-  const variants = variantsQuery.data?.data ?? [];
+  const variants = (product.variants ?? []) as any[];
+  const media = (product.media ?? []) as any[];
+  const categories = (product.categories ?? []) as any[];
+  const collections = (product.collections ?? []) as any[];
+  const attributes = (product.attributes ?? []) as any[];
+
+  async function handleDeactivate(variant: any) {
+    if (!window.confirm(`Deactivate variant ${variant.sku}?`)) return;
+
+    try {
+      await deactivateVariant.mutateAsync(variant.id);
+      toast.success("Variant deactivated");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to deactivate variant");
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -50,7 +154,7 @@ function ProductDetailPage() {
         </div>
         <Button size="sm" asChild>
           <Link to="/products/$productId/edit" params={{ productId }}>
-            Edit
+            Edit Product
           </Link>
         </Button>
       </div>
@@ -59,99 +163,137 @@ function ProductDetailPage() {
         <TabsList variant="line">
           <TabsTrigger value="details">Details</TabsTrigger>
           <TabsTrigger value="variants">Variants</TabsTrigger>
+          <TabsTrigger value="media">Media</TabsTrigger>
+          <TabsTrigger value="categories">Categories & Collections</TabsTrigger>
+          <TabsTrigger value="attributes">Attributes</TabsTrigger>
         </TabsList>
+
         <TabsContent value="details">
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle>Overview</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <div>
-                  <span className="text-muted-foreground">Status:</span>{" "}
-                  <Badge
-                    variant={
-                      product.status === "active"
-                        ? "default"
-                        : product.status === "archived"
-                          ? "destructive"
-                          : "secondary"
-                    }
-                  >
-                    {product.status}
-                  </Badge>
+              <CardContent className="space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Status</span>
+                  <StatusBadge status={product.status} />
                 </div>
-                <div>
-                  <span className="text-muted-foreground">Name:</span>{" "}
-                  {product.name}
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Slug:</span>{" "}
-                  {product.slug}
-                </div>
+                <DetailRow label="Name" value={product.name} />
+                <DetailRow label="Slug" value={product.slug} />
                 {product.description && (
                   <div>
-                    <span className="text-muted-foreground">
-                      Description:
-                    </span>{" "}
-                    {product.description}
+                    <span className="text-muted-foreground">Description</span>
+                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{product.description}</p>
                   </div>
                 )}
+                <Separator />
+                <DetailRow label="Created" value={formatDate(product.createdAt)} />
+                <DetailRow label="Updated" value={formatDate(product.updatedAt)} />
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
                 <CardTitle>SEO</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
+              <CardContent className="space-y-2 text-xs">
                 <div>
-                  <span className="text-muted-foreground">SEO Title:</span>{" "}
-                  {product.seoTitle || "—"}
+                  <span className="text-muted-foreground">SEO Title</span>
+                  <p className="mt-1">{product.seoTitle || "-"}</p>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">
-                    SEO Description:
-                  </span>{" "}
-                  {product.seoDescription || "—"}
+                  <span className="text-muted-foreground">SEO Description</span>
+                  <p className="mt-1">{product.seoDescription || "-"}</p>
                 </div>
               </CardContent>
             </Card>
           </div>
         </TabsContent>
+
         <TabsContent value="variants">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">
+              {attributes.length === 0
+                ? "Assign product attributes before creating variants."
+                : `${variants.length} variants`}
+            </p>
+            <Button
+              size="sm"
+              disabled={attributes.length === 0}
+              onClick={() => setVariantDialog({ mode: "create" })}
+            >
+              <PlusIcon />
+              New Variant
+            </Button>
+          </div>
           <div className="rounded-none border ring-1 ring-foreground/10">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>SKU</TableHead>
+                  <TableHead>Options</TableHead>
                   <TableHead>Price</TableHead>
-                  <TableHead>Currency</TableHead>
+                  <TableHead>Compare At</TableHead>
+                  <TableHead>Stock</TableHead>
+                  <TableHead>Available</TableHead>
+                  <TableHead>Policy</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead className="w-[120px] text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {variants.map((variant) => (
                   <TableRow key={variant.id}>
-                    <TableCell className="font-medium">
-                      {variant.sku}
-                    </TableCell>
-                    <TableCell>{variant.price}</TableCell>
-                    <TableCell>{variant.currency}</TableCell>
+                    <TableCell className="font-medium">{variant.sku}</TableCell>
                     <TableCell>
-                      <Badge
-                        variant={variant.active ? "default" : "secondary"}
-                      >
+                      <div className="flex flex-wrap gap-1">
+                        {(variant.attributes ?? []).map((value: any) => (
+                          <Badge key={value.attribute.id} variant="outline">
+                            {value.attribute.name}: {value.option.name}
+                          </Badge>
+                        ))}
+                      </div>
+                    </TableCell>
+                    <TableCell>{formatMoney(variant.price, variant.currency)}</TableCell>
+                    <TableCell>
+                      {variant.compareAtPrice ? formatMoney(variant.compareAtPrice, variant.currency) : "-"}
+                    </TableCell>
+                    <TableCell>{variant.inventory ? variant.inventory.quantityOnHand : "-"}</TableCell>
+                    <TableCell>{variant.inventory ? variant.inventory.available : "-"}</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{policyLabel(variant.inventoryPolicy)}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={variant.active ? "default" : "secondary"}>
                         {variant.active ? "Active" : "Inactive"}
                       </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => setVariantDialog({ mode: "edit", variant })}
+                        >
+                          <Edit2Icon />
+                          <span className="sr-only">Edit variant</span>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={!variant.active || deactivateVariant.isPending}
+                          onClick={() => handleDeactivate(variant)}
+                        >
+                          <Trash2Icon />
+                          <span className="sr-only">Deactivate variant</span>
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
                 {variants.length === 0 && (
                   <TableRow>
-                    <TableCell
-                      colSpan={4}
-                      className="text-center text-muted-foreground"
-                    >
+                    <TableCell colSpan={9} className="text-center text-muted-foreground">
                       No variants found
                     </TableCell>
                   </TableRow>
@@ -160,7 +302,611 @@ function ProductDetailPage() {
             </Table>
           </div>
         </TabsContent>
+
+        <TabsContent value="media">
+          <div className="mb-3 flex justify-end">
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/products/$productId/edit" params={{ productId }}>
+                Edit Media
+              </Link>
+            </Button>
+          </div>
+          {media.length === 0 ? (
+            <Card>
+              <CardContent className="py-6 text-center text-xs text-muted-foreground">
+                No media items for this product.
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              {media.map((item: any) => (
+                <Card key={item.id}>
+                  <CardContent className="p-2">
+                    <div className="aspect-square overflow-hidden bg-muted">
+                      <img src={item.url} alt={item.alt || ""} className="h-full w-full object-cover" />
+                    </div>
+                    <p className="mt-2 truncate text-xs text-muted-foreground">
+                      {item.alt || "No alt text"}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="categories">
+          <div className="mb-3 flex justify-end">
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/products/$productId/edit" params={{ productId }}>
+                Edit Assignments
+              </Link>
+            </Button>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Categories</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {categories.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No categories assigned.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {categories.map((cat: any) => (
+                      <Badge key={cat.id} variant="outline">
+                        {cat.name}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Collections</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {collections.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No collections assigned.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {collections.map((col: any) => (
+                      <Badge key={col.id} variant="outline">
+                        {col.name}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="attributes">
+          <div className="mb-3 flex justify-end">
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/products/$productId/edit" params={{ productId }}>
+                Edit Attributes
+              </Link>
+            </Button>
+          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Product Attributes</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {attributes.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No attributes assigned.</p>
+              ) : (
+                <div className="rounded-none border ring-1 ring-foreground/10">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Slug</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {attributes.map((attr: any) => (
+                        <TableRow key={attr.id}>
+                          <TableCell className="font-medium">{attr.name}</TableCell>
+                          <TableCell>{attr.slug}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
+
+      <VariantDialog
+        productId={productId}
+        attributes={attributes}
+        mode={variantDialog?.mode ?? "create"}
+        variant={variantDialog?.variant}
+        open={!!variantDialog}
+        onClose={() => setVariantDialog(null)}
+      />
     </div>
+  );
+}
+
+function VariantDialog({
+  productId,
+  attributes,
+  mode,
+  variant,
+  open,
+  onClose,
+}: {
+  productId: string;
+  attributes: any[];
+  mode: "create" | "edit";
+  variant?: any;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const createVariant = useCreateVariantMutation(productId);
+  const updateVariant = useUpdateVariantMutation(productId);
+  const updateInventory = useUpdateInventoryMutation(productId);
+  const [values, setValues] = useState<VariantFormValues>(() => initialVariantValues(variant));
+  const [errors, setErrors] = useState<string[]>([]);
+  const isSubmitting = createVariant.isPending || updateVariant.isPending || updateInventory.isPending;
+
+  useEffect(() => {
+    if (open) {
+      setValues(initialVariantValues(variant));
+      setErrors([]);
+    }
+  }, [open, variant]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const validationErrors = validateVariant(values, attributes);
+
+    if (validationErrors.length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
+    const variantPayload = toVariantPayload(values, attributes);
+    const inventoryPayload = toInventoryPayload(values);
+
+    try {
+      if (mode === "create") {
+        await createVariant.mutateAsync({
+          ...variantPayload,
+          inventory: inventoryPayload,
+        });
+        toast.success("Variant created");
+      } else if (variant) {
+        await updateVariant.mutateAsync({ id: variant.id, data: variantPayload });
+        await updateInventory.mutateAsync({ variantId: variant.id, data: inventoryPayload });
+        toast.success("Variant updated");
+      }
+      onClose();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to save variant");
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>{mode === "create" ? "New Variant" : "Edit Variant"}</DialogTitle>
+          <DialogDescription>
+            Manage pricing, options, media, dimensions, and inventory for this product variant.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {errors.length > 0 && (
+            <div className="space-y-1 border border-destructive/30 bg-destructive/5 p-3 text-destructive">
+              {errors.map((error) => (
+                <p key={error}>{error}</p>
+              ))}
+            </div>
+          )}
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="SKU" htmlFor="variant-sku">
+              <Input
+                id="variant-sku"
+                value={values.sku}
+                onChange={(event) => setValues((current) => ({ ...current, sku: event.target.value }))}
+              />
+            </Field>
+            <Field label="Currency" htmlFor="variant-currency">
+              <Input
+                id="variant-currency"
+                maxLength={3}
+                value={values.currency}
+                onChange={(event) =>
+                  setValues((current) => ({ ...current, currency: event.target.value.toUpperCase() }))
+                }
+              />
+            </Field>
+            <Field label="Price" htmlFor="variant-price">
+              <Input
+                id="variant-price"
+                inputMode="decimal"
+                value={values.price}
+                onChange={(event) => setValues((current) => ({ ...current, price: event.target.value }))}
+              />
+            </Field>
+            <Field label="Compare At Price" htmlFor="variant-compare-at">
+              <Input
+                id="variant-compare-at"
+                inputMode="decimal"
+                value={values.compareAtPrice}
+                onChange={(event) =>
+                  setValues((current) => ({ ...current, compareAtPrice: event.target.value }))
+                }
+              />
+            </Field>
+            <Field label="Inventory Policy" htmlFor="variant-inventory-policy">
+              <Select
+                value={values.inventoryPolicy}
+                onValueChange={(inventoryPolicy) =>
+                  setValues((current) => ({
+                    ...current,
+                    inventoryPolicy: inventoryPolicy as InventoryPolicy,
+                  }))
+                }
+              >
+                <SelectTrigger id="variant-inventory-policy" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="deny_when_out_of_stock">Deny When Out Of Stock</SelectItem>
+                  <SelectItem value="allow_backorder">Allow Backorder</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Media URL" htmlFor="variant-media-url">
+              <Input
+                id="variant-media-url"
+                value={values.mediaUrl}
+                onChange={(event) => setValues((current) => ({ ...current, mediaUrl: event.target.value }))}
+              />
+            </Field>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-4">
+            <Field label="Weight Grams" htmlFor="variant-weight">
+              <Input
+                id="variant-weight"
+                type="number"
+                min={0}
+                value={values.weightGrams}
+                onChange={(event) => setValues((current) => ({ ...current, weightGrams: event.target.value }))}
+              />
+            </Field>
+            <Field label="Width" htmlFor="variant-width">
+              <Input
+                id="variant-width"
+                inputMode="decimal"
+                value={values.width}
+                onChange={(event) => setValues((current) => ({ ...current, width: event.target.value }))}
+              />
+            </Field>
+            <Field label="Height" htmlFor="variant-height">
+              <Input
+                id="variant-height"
+                inputMode="decimal"
+                value={values.height}
+                onChange={(event) => setValues((current) => ({ ...current, height: event.target.value }))}
+              />
+            </Field>
+            <Field label="Depth" htmlFor="variant-depth">
+              <Input
+                id="variant-depth"
+                inputMode="decimal"
+                value={values.depth}
+                onChange={(event) => setValues((current) => ({ ...current, depth: event.target.value }))}
+              />
+            </Field>
+          </div>
+
+          <Field label="Dimension Unit" htmlFor="variant-dimension-unit">
+            <Input
+              id="variant-dimension-unit"
+              className="max-w-40"
+              value={values.dimensionUnit}
+              onChange={(event) =>
+                setValues((current) => ({ ...current, dimensionUnit: event.target.value }))
+              }
+            />
+          </Field>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <Field label="Quantity On Hand" htmlFor="variant-quantity-on-hand">
+              <Input
+                id="variant-quantity-on-hand"
+                type="number"
+                min={0}
+                value={values.quantityOnHand}
+                onChange={(event) =>
+                  setValues((current) => ({ ...current, quantityOnHand: event.target.value }))
+                }
+              />
+            </Field>
+            <Field label="Quantity Reserved" htmlFor="variant-quantity-reserved">
+              <Input
+                id="variant-quantity-reserved"
+                type="number"
+                min={0}
+                value={values.quantityReserved}
+                onChange={(event) =>
+                  setValues((current) => ({ ...current, quantityReserved: event.target.value }))
+                }
+              />
+            </Field>
+            <Field label="Low Stock Threshold" htmlFor="variant-low-stock-threshold">
+              <Input
+                id="variant-low-stock-threshold"
+                type="number"
+                min={0}
+                value={values.lowStockThreshold}
+                onChange={(event) =>
+                  setValues((current) => ({ ...current, lowStockThreshold: event.target.value }))
+                }
+              />
+            </Field>
+          </div>
+
+          <div className="space-y-3">
+            <Label>Attribute Options</Label>
+            {attributes.map((attribute) => (
+              <AttributeOptionSelect
+                key={attribute.id}
+                attribute={attribute}
+                value={values.selectedOptions[attribute.id] ?? ""}
+                onChange={(optionId) =>
+                  setValues((current) => ({
+                    ...current,
+                    selectedOptions: {
+                      ...current.selectedOptions,
+                      [attribute.id]: optionId ?? "",
+                    },
+                  }))
+                }
+              />
+            ))}
+          </div>
+
+          <label className="flex items-center gap-2">
+            <Checkbox
+              checked={values.active}
+              onCheckedChange={(checked) =>
+                setValues((current) => ({ ...current, active: checked === true }))
+              }
+            />
+            <span>Active</span>
+          </label>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Saving..." : mode === "create" ? "Create Variant" : "Save Variant"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AttributeOptionSelect({
+  attribute,
+  value,
+  onChange,
+}: {
+  attribute: any;
+  value: string;
+  onChange: (optionId: string | null) => void;
+}) {
+  const optionsQuery = useAttributeOptionsQuery(attribute.id);
+  const options = (optionsQuery.data?.data ?? []) as any[];
+
+  return (
+    <div className="grid gap-2 md:grid-cols-[160px_1fr] md:items-center">
+      <span className="text-xs text-muted-foreground">{attribute.name}</span>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger className="w-full">
+          <SelectValue placeholder={optionsQuery.isLoading ? "Loading..." : "Select option"} />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((option) => (
+            <SelectItem key={option.id} value={option.id}>
+              {option.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={htmlFor}>{label}</Label>
+      {children}
+    </div>
+  );
+}
+
+function initialVariantValues(variant?: any): VariantFormValues {
+  const selectedOptions: Record<string, string> = {};
+
+  for (const value of variant?.attributes ?? []) {
+    selectedOptions[value.attribute.id] = value.option.id;
+  }
+
+  return {
+    sku: variant?.sku ?? "",
+    price: variant?.price == null ? "" : centsToAmount(variant.price),
+    compareAtPrice: variant?.compareAtPrice == null ? "" : centsToAmount(variant.compareAtPrice),
+    currency: variant?.currency ?? "USD",
+    inventoryPolicy: variant?.inventoryPolicy ?? "deny_when_out_of_stock",
+    weightGrams: variant?.weightGrams == null ? "" : String(variant.weightGrams),
+    width: variant?.dimensions?.width == null ? "" : String(variant.dimensions.width),
+    height: variant?.dimensions?.height == null ? "" : String(variant.dimensions.height),
+    depth: variant?.dimensions?.depth == null ? "" : String(variant.dimensions.depth),
+    dimensionUnit: variant?.dimensions?.unit ?? "",
+    mediaUrl: variant?.mediaUrl ?? "",
+    active: variant?.active ?? true,
+    quantityOnHand: variant?.inventory?.quantityOnHand == null ? "0" : String(variant.inventory.quantityOnHand),
+    quantityReserved:
+      variant?.inventory?.quantityReserved == null ? "0" : String(variant.inventory.quantityReserved),
+    lowStockThreshold:
+      variant?.inventory?.lowStockThreshold == null ? "0" : String(variant.inventory.lowStockThreshold),
+    selectedOptions,
+  };
+}
+
+function validateVariant(values: VariantFormValues, attributes: any[]) {
+  const errors: string[] = [];
+
+  if (!values.sku.trim()) errors.push("SKU is required.");
+  if (!/^[A-Z]{3}$/.test(values.currency.trim().toUpperCase())) {
+    errors.push("Currency must be a 3-letter code.");
+  }
+  if (amountToCents(values.price) == null) errors.push("Price must be a valid amount.");
+  if (values.compareAtPrice.trim() && amountToCents(values.compareAtPrice) == null) {
+    errors.push("Compare-at price must be a valid amount.");
+  }
+  if (attributes.length === 0) errors.push("Assign at least one product attribute before creating variants.");
+  for (const attribute of attributes) {
+    if (!values.selectedOptions[attribute.id]) {
+      errors.push(`Select an option for ${attribute.name}.`);
+    }
+  }
+  for (const [label, value] of [
+    ["quantity on hand", values.quantityOnHand],
+    ["quantity reserved", values.quantityReserved],
+    ["low stock threshold", values.lowStockThreshold],
+  ]) {
+    if (toOptionalInteger(value, 0) == null) errors.push(`Inventory ${label} must be 0 or greater.`);
+  }
+
+  return errors;
+}
+
+function toVariantPayload(values: VariantFormValues, attributes: any[]) {
+  return {
+    sku: values.sku.trim(),
+    price: amountToCents(values.price)!,
+    compareAtPrice: values.compareAtPrice.trim() ? amountToCents(values.compareAtPrice)! : undefined,
+    currency: values.currency.trim().toUpperCase(),
+    inventoryPolicy: values.inventoryPolicy,
+    weightGrams: toOptionalInteger(values.weightGrams),
+    dimensions: toDimensions(values),
+    mediaUrl: cleanOptional(values.mediaUrl),
+    active: values.active,
+    attributes: attributes.map((attribute) => ({
+      attributeId: attribute.id,
+      optionId: values.selectedOptions[attribute.id],
+    })),
+  };
+}
+
+function toInventoryPayload(values: VariantFormValues) {
+  return {
+    quantityOnHand: toOptionalInteger(values.quantityOnHand, 0),
+    quantityReserved: toOptionalInteger(values.quantityReserved, 0),
+    lowStockThreshold: toOptionalInteger(values.lowStockThreshold, 0),
+    inventoryPolicy: values.inventoryPolicy,
+  };
+}
+
+function toDimensions(values: VariantFormValues) {
+  const dimensions = {
+    width: toOptionalNumber(values.width),
+    height: toOptionalNumber(values.height),
+    depth: toOptionalNumber(values.depth),
+    unit: cleanOptional(values.dimensionUnit),
+  };
+
+  return Object.values(dimensions).some((value) => value !== undefined) ? dimensions : undefined;
+}
+
+function amountToCents(value: string) {
+  const trimmed = value.trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
+  return Math.round(Number(trimmed) * 100);
+}
+
+function centsToAmount(value: number) {
+  return (value / 100).toFixed(2);
+}
+
+function toOptionalInteger(value: string, fallback?: number) {
+  const trimmed = value.trim();
+  if (!trimmed && fallback !== undefined) return fallback;
+  if (!trimmed) return undefined;
+  const number = Number(trimmed);
+  return Number.isInteger(number) && number >= 0 ? number : null;
+}
+
+function toOptionalNumber(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const number = Number(trimmed);
+  return Number.isFinite(number) && number > 0 ? number : undefined;
+}
+
+function cleanOptional(value: string) {
+  const trimmed = value.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+function formatMoney(value: number, currency = "USD") {
+  return new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency,
+  }).format(value / 100);
+}
+
+function formatDate(value?: string) {
+  return value ? new Date(value).toLocaleString() : "-";
+}
+
+function policyLabel(policy: string) {
+  return policy === "allow_backorder" ? "Allow backorder" : "Deny when out of stock";
+}
+
+function DetailRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="text-right">{value}</span>
+    </div>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  return (
+    <Badge
+      variant={status === "active" ? "default" : status === "archived" ? "destructive" : "secondary"}
+    >
+      {status}
+    </Badge>
   );
 }

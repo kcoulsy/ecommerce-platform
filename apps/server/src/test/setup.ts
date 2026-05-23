@@ -20,6 +20,9 @@ process.env.BETTER_AUTH_URL = "http://localhost:3000";
 process.env.CORS_ORIGIN = "http://localhost:3001";
 process.env.CORS_ORIGINS = "http://localhost:3001,http://localhost:3002";
 process.env.INTERNAL_PAYMENT_SECRET = "test-internal-payment-secret";
+process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
+process.env.WORKER_POLL_INTERVAL_MS = "1000";
+process.env.CART_ABANDON_AFTER_MINUTES = "60";
 process.env.NODE_ENV = "test";
 
 function migrateDatabase() {
@@ -75,6 +78,10 @@ async function seedUsers() {
 
 async function clearDatabase() {
   await db.delete(schema.orderEvents);
+  await db.delete(schema.refundItems);
+  await db.delete(schema.refunds);
+  await db.delete(schema.paymentEvents);
+  await db.delete(schema.paymentAttempts);
   await db.delete(schema.fulfillmentItems);
   await db.delete(schema.fulfillments);
   await db.delete(schema.orderItems);
@@ -101,6 +108,9 @@ async function clearDatabase() {
   await db.delete(schema.productCategories);
   await db.delete(schema.productCollections);
   await db.delete(schema.searchIndexJobs);
+  await db.delete(schema.promotionCoupons);
+  await db.delete(schema.promotions);
+  await db.delete(schema.workerRuns);
   await db.delete(schema.products);
   await db.delete(schema.attributeOptions);
   await db.delete(schema.attributes);

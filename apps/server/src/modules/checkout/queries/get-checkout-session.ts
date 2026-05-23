@@ -1,6 +1,6 @@
 import { db } from "@ecommerce-platform/db";
-import { checkoutSessionItems, checkoutSessions } from "@ecommerce-platform/db/schema";
-import { asc, eq } from "drizzle-orm";
+import { checkoutSessionItems, checkoutSessions, paymentAttempts } from "@ecommerce-platform/db/schema";
+import { asc, desc, eq } from "drizzle-orm";
 import { notFound } from "../../../lib/api-error";
 import type { CheckoutSessionView } from "../types";
 
@@ -22,6 +22,12 @@ export async function getCheckoutSessionById(
     .from(checkoutSessionItems)
     .where(eq(checkoutSessionItems.checkoutSessionId, session.id))
     .orderBy(asc(checkoutSessionItems.createdAt), asc(checkoutSessionItems.id));
+  const [paymentAttempt] = await db
+    .select({ clientSecret: paymentAttempts.providerClientSecret })
+    .from(paymentAttempts)
+    .where(eq(paymentAttempts.checkoutSessionId, session.id))
+    .orderBy(desc(paymentAttempts.createdAt), desc(paymentAttempts.id))
+    .limit(1);
 
-  return { ...session, items };
+  return { ...session, items, paymentClientSecret: paymentAttempt?.clientSecret ?? null };
 }
