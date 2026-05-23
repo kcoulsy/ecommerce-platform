@@ -43,6 +43,57 @@ export const productMedia = sqliteTable(
   (table) => [index("product_media_product_id_idx").on(table.productId)],
 );
 
+export const wishlists = sqliteTable(
+  "wishlists",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    customerId: text("customer_id").references(() => customers.id, { onDelete: "set null" }),
+    name: text("name").default("Wishlist").notNull(),
+    isDefault: boolean("is_default").default(false).notNull(),
+    visibility: text("visibility").default("private").notNull(),
+    shareToken: text("share_token"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("wishlists_user_id_idx").on(table.userId),
+    index("wishlists_customer_id_idx").on(table.customerId),
+    uniqueIndex("wishlists_share_token_idx").on(table.shareToken),
+  ],
+);
+
+export const wishlistItems = sqliteTable(
+  "wishlist_items",
+  {
+    id: text("id").primaryKey(),
+    wishlistId: text("wishlist_id")
+      .notNull()
+      .references(() => wishlists.id, { onDelete: "cascade" }),
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    variantId: text("variant_id").references(() => variants.id, { onDelete: "cascade" }),
+    note: text("note"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("wishlist_items_wishlist_id_idx").on(table.wishlistId),
+    index("wishlist_items_product_id_idx").on(table.productId),
+    index("wishlist_items_variant_id_idx").on(table.variantId),
+    uniqueIndex("wishlist_items_wishlist_product_variant_idx").on(
+      table.wishlistId,
+      table.productId,
+      table.variantId,
+    ),
+  ],
+);
+
 export const attributes = sqliteTable(
   "attributes",
   {
@@ -645,6 +696,33 @@ export const productMediaRelations = relations(productMedia, ({ one }) => ({
   product: one(products, {
     fields: [productMedia.productId],
     references: [products.id],
+  }),
+}));
+
+export const wishlistsRelations = relations(wishlists, ({ one, many }) => ({
+  user: one(user, {
+    fields: [wishlists.userId],
+    references: [user.id],
+  }),
+  customer: one(customers, {
+    fields: [wishlists.customerId],
+    references: [customers.id],
+  }),
+  items: many(wishlistItems),
+}));
+
+export const wishlistItemsRelations = relations(wishlistItems, ({ one }) => ({
+  wishlist: one(wishlists, {
+    fields: [wishlistItems.wishlistId],
+    references: [wishlists.id],
+  }),
+  product: one(products, {
+    fields: [wishlistItems.productId],
+    references: [products.id],
+  }),
+  variant: one(variants, {
+    fields: [wishlistItems.variantId],
+    references: [variants.id],
   }),
 }));
 
