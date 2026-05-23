@@ -1,8 +1,8 @@
-import { auth } from "@ecommerce-platform/auth";
 import { env } from "@ecommerce-platform/env/server";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
+import { getSessionUser } from "../../auth";
 import { getOrCreateCurrentCart } from "../../cart";
 import { mapCheckoutSession } from "../mappers";
 import { createCheckoutSession } from "../mutations/create-checkout-session";
@@ -30,10 +30,6 @@ import {
 const CART_COOKIE_NAME = "ep_cart_id";
 const CART_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
-type SessionUser = {
-  id?: string;
-};
-
 const checkoutSessionIdParamsSchema = z.object({
   checkoutSessionId: z
     .string()
@@ -44,6 +40,65 @@ const checkoutSessionIdParamsSchema = z.object({
     }),
 });
 
+const dateTimeSchema = z.string().datetime();
+const checkoutAddressResponseSchema = z
+  .object({
+    name: z.string().optional(),
+    line1: z.string().optional(),
+    line2: z.string().optional(),
+    city: z.string().optional(),
+    region: z.string().optional(),
+    postalCode: z.string().optional(),
+    country: z.string().optional(),
+    phone: z.string().optional(),
+  })
+  .nullable();
+const checkoutShippingMethodResponseSchema = z
+  .object({
+    id: z.string().optional(),
+    name: z.string().optional(),
+    description: z.string().optional(),
+  })
+  .nullable();
+const checkoutSessionItemResponseSchema = z.object({
+  id: z.string(),
+  checkoutSessionId: z.string(),
+  cartItemId: z.string().nullable(),
+  variantId: z.string(),
+  reservationId: z.string().nullable(),
+  quantity: z.number(),
+  unitPrice: z.number(),
+  currency: z.string(),
+  productName: z.string(),
+  productSlug: z.string(),
+  variantSku: z.string(),
+  variantTitle: z.string(),
+  imageUrl: z.string().nullable(),
+  lineTotal: z.number(),
+  createdAt: dateTimeSchema,
+});
+const checkoutSessionResponseSchema = z.object({
+  id: z.string(),
+  cartId: z.string(),
+  userId: z.string().nullable(),
+  status: z.string(),
+  currency: z.string(),
+  couponCode: z.string().nullable(),
+  shippingAddress: checkoutAddressResponseSchema,
+  shippingMethod: checkoutShippingMethodResponseSchema,
+  subtotal: z.number(),
+  discountTotal: z.number(),
+  shippingTotal: z.number(),
+  taxTotal: z.number(),
+  total: z.number(),
+  paymentProvider: z.string().nullable(),
+  paymentIntentId: z.string().nullable(),
+  expiresAt: dateTimeSchema,
+  items: z.array(checkoutSessionItemResponseSchema),
+  createdAt: dateTimeSchema,
+  updatedAt: dateTimeSchema,
+});
+
 export const checkoutRoutes = new OpenAPIHono();
 
 checkoutRoutes.openapi(
@@ -52,7 +107,7 @@ checkoutRoutes.openapi(
     path: "/checkout-sessions",
     responses: {
       201: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(checkoutSessionResponseSchema)),
         description: "Create checkout session from current cart",
       },
     },
@@ -72,7 +127,7 @@ checkoutRoutes.openapi(
     request: { params: checkoutSessionIdParamsSchema },
     responses: {
       200: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(checkoutSessionResponseSchema)),
         description: "Get checkout session",
       },
     },
@@ -98,7 +153,7 @@ checkoutRoutes.openapi(
     },
     responses: {
       200: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(checkoutSessionResponseSchema)),
         description: "Update checkout shipping address",
       },
     },
@@ -125,7 +180,7 @@ checkoutRoutes.openapi(
     },
     responses: {
       200: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(checkoutSessionResponseSchema)),
         description: "Update checkout shipping method",
       },
     },
@@ -152,7 +207,7 @@ checkoutRoutes.openapi(
     },
     responses: {
       200: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(checkoutSessionResponseSchema)),
         description: "Create checkout payment intent placeholder",
       },
     },
@@ -191,10 +246,7 @@ async function getCurrentCart(c: Context) {
 }
 
 async function getIdentity(c: Context) {
-  const session = await auth.api.getSession({
-    headers: c.req.raw.headers,
-  });
-  const sessionUser = session?.user as SessionUser | undefined;
+  const sessionUser = await getSessionUser(c.req.raw.headers);
 
   return {
     cartId: getCookie(c, CART_COOKIE_NAME),

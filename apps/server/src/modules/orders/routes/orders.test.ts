@@ -12,23 +12,14 @@ import {
 beforeEach(resetTestDatabase);
 
 describe("order routes", () => {
-  test("completes customer checkout into an order and commits inventory", async () => {
+  test("confirms a trusted payment into an order and commits inventory", async () => {
     const variant = await createSellableVariant({ quantityOnHand: 5, sku: "ORDER-CUSTOMER" });
     const checkout = await createCustomerCheckout(variant.id, 2);
     const paymentIntentId = await createPaymentIntent(checkout.id);
 
-    const response = await jsonRequest(
-      "POST",
-      `/v1/checkout-sessions/${checkout.id}/complete`,
-      {
-        paymentProvider: "stripe",
-        paymentIntentId,
-        idempotencyKey: "complete-customer-order",
-      },
-      customerHeaders,
-    );
+    const response = await confirmPayment(checkout.id, paymentIntentId, "complete-customer-order");
 
-    expect(response.status).toBe(201);
+    expect(response.response.status).toBe(201);
     const body = await json<{
       data: {
         id: string;
@@ -40,7 +31,7 @@ describe("order routes", () => {
         total: number;
         items: { variantId: string; quantity: number; reservationId: string }[];
       };
-    }>(response);
+    }>(response.response);
 
     expect(body.data.id.startsWith("ord_")).toBe(true);
     expect(body.data.orderNumber).toContain("EP-");
@@ -81,7 +72,7 @@ describe("order routes", () => {
     expect(cart!.status).toBe("completed");
   });
 
-  test("returns the existing order when checkout completion is retried", async () => {
+  test("returns the existing order when trusted payment confirmation is retried", async () => {
     const variant = await createSellableVariant({ quantityOnHand: 5, sku: "ORDER-IDEMPOTENT" });
     const checkout = await createCustomerCheckout(variant.id, 1);
     const paymentIntentId = await createPaymentIntent(checkout.id);
@@ -145,12 +136,15 @@ describe("order routes", () => {
       data: {
         status: "processing",
         fulfillmentStatus: "partially_fulfilled",
-        events: [{ type: "order.created" }, { type: "order.status_updated" }],
+        events: [
+          { type: "order.created" },
+          { type: "order.status_updated", actorId: "admin-user" },
+        ],
       },
     });
   });
 
-  test("rejects completion before payment intent exists", async () => {
+  test("prevents customers from completing checkout directly", async () => {
     const variant = await createSellableVariant({ quantityOnHand: 3, sku: "ORDER-NOT-READY" });
     const checkout = await createCustomerCheckout(variant.id, 1);
 
@@ -164,10 +158,39 @@ describe("order routes", () => {
       customerHeaders,
     );
 
-    expect(response.status).toBe(409);
-    expect(await json(response)).toMatchObject({
-      error: { code: "CHECKOUT_SESSION_STATUS_CONFLICT" },
-    });
+    expect(response.status).toBe(404);
+  });
+
+  test("rejects untrusted or failed payment confirmations", async () => {
+    const variant = await createSellableVariant({ quantityOnHand: 3, sku: "ORDER-UNTRUSTED" });
+    const checkout = await createCustomerCheckout(variant.id, 1);
+    const paymentIntentId = await createPaymentIntent(checkout.id);
+
+    const missingSecret = await jsonRequest(
+      "POST",
+      "/v1/internal/payments/confirm",
+      {
+        checkoutSessionId: checkout.id,
+        paymentProvider: "stripe",
+        paymentIntentId,
+        verifiedPaymentStatus: "paid",
+      },
+      customerHeaders,
+    );
+    expect(missingSecret.status).toBe(403);
+
+    const failed = await jsonRequest(
+      "POST",
+      "/v1/internal/payments/confirm",
+      {
+        checkoutSessionId: checkout.id,
+        paymentProvider: "stripe",
+        paymentIntentId,
+        verifiedPaymentStatus: "failed",
+      },
+      internalPaymentHeaders,
+    );
+    expect(failed.status).toBe(403);
   });
 });
 
@@ -200,16 +223,7 @@ async function completeCheckout(
   paymentIntentId: string,
   idempotencyKey: string,
 ) {
-  const response = await jsonRequest(
-    "POST",
-    `/v1/checkout-sessions/${checkoutSessionId}/complete`,
-    {
-      paymentProvider: "stripe",
-      paymentIntentId,
-      idempotencyKey,
-    },
-    customerHeaders,
-  );
+  const { response } = await confirmPayment(checkoutSessionId, paymentIntentId, idempotencyKey);
   const body = await json<{
     data: {
       id: string;
@@ -220,6 +234,32 @@ async function completeCheckout(
 
   return { ...body.data, status: response.status };
 }
+
+async function confirmPayment(
+  checkoutSessionId: string,
+  paymentIntentId: string,
+  idempotencyKey?: string,
+) {
+  const response = await jsonRequest(
+    "POST",
+    "/v1/internal/payments/confirm",
+    {
+      checkoutSessionId,
+      paymentProvider: "stripe",
+      paymentIntentId,
+      verifiedPaymentStatus: "paid",
+      idempotencyKey,
+    },
+    internalPaymentHeaders,
+  );
+
+  return { response };
+}
+
+const internalPaymentHeaders = {
+  "content-type": "application/json",
+  "x-internal-payment-secret": "test-internal-payment-secret",
+};
 
 async function createSellableVariant(input: {
   quantityOnHand: number;

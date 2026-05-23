@@ -6,6 +6,6 @@ export {
   jsonBody,
   jsonContent,
   jsonValidator,
-} from "../../products/routes/helpers";
+} from "../../cart/routes/helpers";
 
 export { z };

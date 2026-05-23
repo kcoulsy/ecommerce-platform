@@ -1,17 +1,17 @@
-import { auth } from "@ecommerce-platform/auth";
+import { env } from "@ecommerce-platform/env/server";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { getCookie } from "hono/cookie";
 import { forbidden, unauthorized } from "../../../lib/api-error";
-import { requireAdmin } from "../../../middleware/admin";
-import { assertCheckoutSessionOwner } from "../../checkout/mutations/helpers";
+import { getAdminActor, requireAdmin } from "../../../middleware/admin";
+import { getSessionUser } from "../../auth";
 import { getCheckoutSessionById } from "../../checkout/queries/get-checkout-session";
 import { mapOrder, mapOrderSummary } from "../mappers";
 import { createOrderFromCheckoutSession } from "../mutations/create-order-from-checkout";
 import { updateOrderStatus } from "../mutations/update-order-status";
 import { getOrderById } from "../queries/get-order";
 import { listOrders } from "../queries/list-orders";
-import { completeCheckoutSchema, listOrdersQuerySchema, updateOrderStatusSchema } from "../schemas";
+import { confirmPaymentSchema, listOrdersQuerySchema, updateOrderStatusSchema } from "../schemas";
 import {
   createRoute,
   dataResponseSchema,
@@ -25,10 +25,6 @@ import {
 
 const CART_COOKIE_NAME = "ep_cart_id";
 
-type SessionUser = {
-  id?: string;
-};
-
 const orderIdParamsSchema = z.object({
   orderId: z
     .string()
@@ -39,14 +35,78 @@ const orderIdParamsSchema = z.object({
     }),
 });
 
-const checkoutSessionIdParamsSchema = z.object({
-  checkoutSessionId: z
-    .string()
-    .min(1)
-    .openapi({
-      param: { name: "checkoutSessionId", in: "path" },
-      example: "chk_123",
-    }),
+const dateTimeSchema = z.string().datetime();
+const addressResponseSchema = z.record(z.string(), z.unknown()).nullable();
+const shippingMethodResponseSchema = z.record(z.string(), z.unknown()).nullable();
+const orderItemResponseSchema = z.object({
+  id: z.string(),
+  orderId: z.string(),
+  checkoutSessionItemId: z.string().nullable(),
+  variantId: z.string(),
+  reservationId: z.string().nullable(),
+  quantity: z.number(),
+  unitPrice: z.number(),
+  currency: z.string(),
+  productName: z.string(),
+  productSlug: z.string(),
+  variantSku: z.string(),
+  variantTitle: z.string(),
+  imageUrl: z.string().nullable(),
+  lineTotal: z.number(),
+  quantityFulfilled: z.number(),
+  quantityRefunded: z.number(),
+  createdAt: dateTimeSchema,
+});
+const orderEventResponseSchema = z.object({
+  id: z.string(),
+  orderId: z.string(),
+  type: z.string(),
+  actorId: z.string().nullable(),
+  metadata: z.record(z.string(), z.unknown()).nullable(),
+  createdAt: dateTimeSchema,
+});
+const orderResponseSchema = z.object({
+  id: z.string(),
+  orderNumber: z.string(),
+  checkoutSessionId: z.string(),
+  cartId: z.string(),
+  userId: z.string().nullable(),
+  customerId: z.string().nullable(),
+  status: z.string(),
+  paymentStatus: z.string(),
+  fulfillmentStatus: z.string(),
+  currency: z.string(),
+  couponCode: z.string().nullable(),
+  shippingAddress: addressResponseSchema,
+  billingAddress: addressResponseSchema,
+  shippingMethod: shippingMethodResponseSchema,
+  subtotal: z.number(),
+  discountTotal: z.number(),
+  shippingTotal: z.number(),
+  taxTotal: z.number(),
+  total: z.number(),
+  paymentProvider: z.string().nullable(),
+  paymentIntentId: z.string().nullable(),
+  placedAt: dateTimeSchema,
+  items: z.array(orderItemResponseSchema),
+  events: z.array(orderEventResponseSchema),
+  createdAt: dateTimeSchema,
+  updatedAt: dateTimeSchema,
+});
+const orderSummaryResponseSchema = z.object({
+  id: z.string(),
+  orderNumber: z.string(),
+  userId: z.string().nullable(),
+  customerId: z.string().nullable(),
+  status: z.string(),
+  paymentStatus: z.string(),
+  fulfillmentStatus: z.string(),
+  currency: z.string(),
+  total: z.number(),
+  itemCount: z.number(),
+  placedAt: dateTimeSchema,
+  createdAt: dateTimeSchema,
+  updatedAt: dateTimeSchema,
 });
 
 export const orderRoutes = new OpenAPIHono();
@@ -56,24 +116,31 @@ orderRoutes.use("/admin/*", requireAdmin);
 orderRoutes.openapi(
   createRoute({
     method: "post",
-    path: "/checkout-sessions/{checkoutSessionId}/complete",
-    middleware: jsonValidator(completeCheckoutSchema),
-    request: {
-      params: checkoutSessionIdParamsSchema,
-      body: jsonBody(completeCheckoutSchema),
-    },
+    path: "/internal/payments/confirm",
+    middleware: jsonValidator(confirmPaymentSchema),
+    request: { body: jsonBody(confirmPaymentSchema) },
     responses: {
       201: {
-        content: jsonContent(dataResponseSchema),
-        description: "Complete checkout session and create order",
+        content: jsonContent(dataResponseSchema(orderResponseSchema)),
+        description: "Confirm a trusted payment and create an order",
       },
     },
   }),
   async (c) => {
-    const checkoutSession = await getCheckoutSessionById(c.req.valid("param").checkoutSessionId);
-    assertCheckoutSessionOwner(checkoutSession, await getIdentity(c));
+    assertInternalPaymentSecret(c.req.raw.headers);
+    const input = c.req.valid("json");
 
-    const order = await createOrderFromCheckoutSession(checkoutSession, c.req.valid("json"));
+    if (input.verifiedPaymentStatus !== "paid") {
+      throw forbidden("Payment confirmation was not successful");
+    }
+
+    const checkoutSession = await getCheckoutSessionById(input.checkoutSessionId);
+    const order = await createOrderFromCheckoutSession(checkoutSession, {
+      paymentProvider: input.paymentProvider,
+      paymentIntentId: input.paymentIntentId,
+      verifiedPaymentStatus: input.verifiedPaymentStatus,
+      idempotencyKey: input.idempotencyKey,
+    });
 
     return c.json({ data: mapOrder(order) }, 201);
   },
@@ -87,7 +154,7 @@ orderRoutes.openapi(
     request: { query: listOrdersQuerySchema },
     responses: {
       200: {
-        content: jsonContent(paginatedDataResponseSchema),
+        content: jsonContent(paginatedDataResponseSchema(orderSummaryResponseSchema)),
         description: "List current customer orders",
       },
     },
@@ -118,7 +185,7 @@ orderRoutes.openapi(
     request: { params: orderIdParamsSchema },
     responses: {
       200: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(orderResponseSchema)),
         description: "Get current customer order",
       },
     },
@@ -139,7 +206,7 @@ orderRoutes.openapi(
     request: { query: listOrdersQuerySchema },
     responses: {
       200: {
-        content: jsonContent(paginatedDataResponseSchema),
+        content: jsonContent(paginatedDataResponseSchema(orderSummaryResponseSchema)),
         description: "List admin orders",
       },
     },
@@ -164,7 +231,7 @@ orderRoutes.openapi(
     request: { params: orderIdParamsSchema },
     responses: {
       200: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(orderResponseSchema)),
         description: "Get admin order",
       },
     },
@@ -187,14 +254,14 @@ orderRoutes.openapi(
     },
     responses: {
       200: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(orderResponseSchema)),
         description: "Update admin order status",
       },
     },
   }),
   async (c) => {
     const order = await updateOrderStatus(c.req.valid("param").orderId, c.req.valid("json"), {
-      actorId: c.req.raw.headers.get("x-test-user-id"),
+      actorId: getAdminActor(c).id,
     });
 
     return c.json({ data: mapOrder(order) }, 200);
@@ -202,15 +269,18 @@ orderRoutes.openapi(
 );
 
 async function getIdentity(c: Context) {
-  const session = await auth.api.getSession({
-    headers: c.req.raw.headers,
-  });
-  const sessionUser = session?.user as SessionUser | undefined;
+  const sessionUser = await getSessionUser(c.req.raw.headers);
 
   return {
     cartId: getCookie(c, CART_COOKIE_NAME),
     userId: sessionUser?.id ?? null,
   };
+}
+
+function assertInternalPaymentSecret(headers: Headers) {
+  if (headers.get("x-internal-payment-secret") !== env.INTERNAL_PAYMENT_SECRET) {
+    throw forbidden("Internal payment access required");
+  }
 }
 
 function assertOrderOwner(order: { userId: string | null }, identity: { userId?: string | null }) {

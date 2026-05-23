@@ -2,7 +2,7 @@ import { db } from "@ecommerce-platform/db";
 import { carts, checkoutSessionItems, checkoutSessions } from "@ecommerce-platform/db/schema";
 import { eq } from "drizzle-orm";
 import { conflict } from "../../../lib/api-error";
-import { assertVariantQuantityAvailable } from "../../cart/mutations/helpers";
+import { refreshCartPricing } from "../../cart/mutations/pricing";
 import type { CartView } from "../../cart/types";
 import { releaseReservation, reserveStock } from "../../inventory";
 import { getCheckoutSessionById } from "../queries/get-checkout-session";
@@ -17,15 +17,13 @@ export async function createCheckoutSession(cart: CartView) {
     throw conflict("EMPTY_CART_CONFLICT", "Cart must contain at least one item");
   }
 
-  for (const item of cart.items) {
-    await assertVariantQuantityAvailable(item.variantId, item.quantity);
-  }
+  const pricedCart = await refreshCartPricing(cart);
 
   const checkoutSessionId = createCheckoutId("chk");
   const reservations: Awaited<ReturnType<typeof reserveStock>>[] = [];
 
   try {
-    for (const item of cart.items) {
+    for (const item of pricedCart.items) {
       reservations.push(
         await reserveStock({
           variantId: item.variantId,
@@ -39,23 +37,23 @@ export async function createCheckoutSession(cart: CartView) {
     await db.transaction(async (tx) => {
       await tx.insert(checkoutSessions).values({
         id: checkoutSessionId,
-        cartId: cart.id,
-        userId: cart.userId,
+        cartId: pricedCart.id,
+        userId: pricedCart.userId,
         status: "created",
-        currency: cart.currency,
-        couponCode: cart.couponCode,
-        shippingAddress: cart.shippingAddress,
-        shippingMethod: cart.shippingMethod,
-        subtotal: cart.subtotal,
-        discountTotal: cart.discountTotal,
-        shippingTotal: cart.shippingTotal,
-        taxTotal: cart.taxTotal,
-        total: cart.total,
+        currency: pricedCart.currency,
+        couponCode: pricedCart.couponCode,
+        shippingAddress: pricedCart.shippingAddress,
+        shippingMethod: pricedCart.shippingMethod,
+        subtotal: pricedCart.subtotal,
+        discountTotal: pricedCart.discountTotal,
+        shippingTotal: pricedCart.shippingTotal,
+        taxTotal: pricedCart.taxTotal,
+        total: pricedCart.total,
         expiresAt: checkoutExpiresAt(),
       });
 
       await tx.insert(checkoutSessionItems).values(
-        cart.items.map((item, index) => ({
+        pricedCart.items.map((item, index) => ({
           id: createCheckoutId("chki"),
           checkoutSessionId,
           cartItemId: item.id,
@@ -72,7 +70,7 @@ export async function createCheckoutSession(cart: CartView) {
         })),
       );
 
-      await tx.update(carts).set({ status: "checkout_started" }).where(eq(carts.id, cart.id));
+      await tx.update(carts).set({ status: "checkout_started" }).where(eq(carts.id, pricedCart.id));
     });
   } catch (error) {
     await Promise.allSettled(reservations.map((reservation) => releaseReservation(reservation.id)));

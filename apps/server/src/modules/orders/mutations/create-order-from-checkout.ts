@@ -11,6 +11,7 @@ import {
 } from "@ecommerce-platform/db/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { conflict } from "../../../lib/api-error";
+import { assertCheckoutSessionCanBecomeOrder } from "../../checkout/mutations/helpers";
 import type { CheckoutSessionView } from "../../checkout/types";
 import { getOrderByCheckoutSessionId, getOrderById } from "../queries/get-order";
 import { createOrderId, createOrderNumber } from "./helpers";
@@ -18,6 +19,7 @@ import { createOrderId, createOrderNumber } from "./helpers";
 type CompleteCheckoutInput = {
   paymentProvider: string;
   paymentIntentId: string;
+  verifiedPaymentStatus: "paid";
   idempotencyKey?: string;
 };
 
@@ -39,7 +41,12 @@ export async function createOrderFromCheckoutSession(
     }
   }
 
-  assertCheckoutSessionCanBecomeOrder(session, input);
+  assertTrustedPaidConfirmation(input);
+  assertCheckoutSessionCanBecomeOrder(session);
+
+  if (session.paymentIntentId !== input.paymentIntentId) {
+    throw conflict("PAYMENT_INTENT_CONFLICT", "Payment intent does not match checkout session");
+  }
 
   const orderId = createOrderId("ord");
   const orderNumber = createOrderNumber();
@@ -174,26 +181,8 @@ async function findCustomerIdForUser(userId: string) {
   return customer?.id ?? null;
 }
 
-function assertCheckoutSessionCanBecomeOrder(
-  session: CheckoutSessionView,
-  input: CompleteCheckoutInput,
-) {
-  if (session.expiresAt <= new Date()) {
-    throw conflict("CHECKOUT_SESSION_EXPIRED_CONFLICT", "Checkout session has expired");
-  }
-
-  if (!["payment_required", "payment_processing"].includes(session.status)) {
-    throw conflict(
-      "CHECKOUT_SESSION_STATUS_CONFLICT",
-      "Checkout session is not ready to be completed",
-    );
-  }
-
-  if (session.paymentIntentId && session.paymentIntentId !== input.paymentIntentId) {
-    throw conflict("PAYMENT_INTENT_CONFLICT", "Payment intent does not match checkout session");
-  }
-
-  if (session.items.length === 0) {
-    throw conflict("EMPTY_CHECKOUT_SESSION_CONFLICT", "Checkout session must contain items");
+function assertTrustedPaidConfirmation(input: CompleteCheckoutInput) {
+  if (input.verifiedPaymentStatus !== "paid") {
+    throw conflict("PAYMENT_NOT_VERIFIED_CONFLICT", "Payment has not been verified as paid");
   }
 }

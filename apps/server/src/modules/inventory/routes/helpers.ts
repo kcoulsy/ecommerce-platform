@@ -21,18 +21,19 @@ export const jsonBody = <TSchema extends ZodType>(schema: TSchema) => ({
   content: jsonContent(schema),
 });
 
-export const dataResponseSchema = z
-  .object({
-    data: z.unknown(),
-  })
-  .openapi("InventoryDataResponse");
+export const dataResponseSchema = <TSchema extends ZodType>(schema: TSchema) =>
+  z.object({
+    data: schema,
+  });
 
-export const paginatedDataResponseSchema = z
-  .object({
-    data: z.array(z.unknown()),
-    pageInfo: z.unknown(),
-  })
-  .openapi("InventoryPaginatedDataResponse");
+export const paginatedDataResponseSchema = <TSchema extends ZodType>(schema: TSchema) =>
+  z.object({
+    data: z.array(schema),
+    pageInfo: z.object({
+      nextCursor: z.string().nullable(),
+      hasNextPage: z.boolean(),
+    }),
+  });
 
 export const jsonValidator = <TSchema extends ZodType>(schema: TSchema) =>
   zValidator("json", schema, validationHook);

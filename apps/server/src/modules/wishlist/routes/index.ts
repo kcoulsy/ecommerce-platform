@@ -1,6 +1,6 @@
-import { auth } from "@ecommerce-platform/auth";
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { unauthorized, conflict } from "../../../lib/api-error";
+import { conflict } from "../../../lib/api-error";
+import { requireSessionUserId } from "../../auth";
 import { getOrCreateCurrentCart } from "../../cart/mutations/current-cart";
 import { addCartItem as addCartLineItem } from "../../cart/mutations/items";
 import { getOrCreateCustomerForUser } from "../../customers/mutations/create-customer";
@@ -305,17 +305,11 @@ wishlistRoutes.openapi(
 );
 
 async function getCurrentWishlistUser(headers: Headers) {
-  const session = await auth.api.getSession({ headers });
-  const sessionUser = session?.user as { id?: string } | undefined;
-
-  if (!sessionUser?.id) {
-    throw unauthorized("Authentication required");
-  }
-
-  const customer = await getOrCreateCustomerForUser(sessionUser.id);
+  const userId = await requireSessionUserId(headers);
+  const customer = await getOrCreateCustomerForUser(userId);
 
   return {
-    userId: sessionUser.id,
+    userId,
     customerId: customer.customer.id,
   };
 }

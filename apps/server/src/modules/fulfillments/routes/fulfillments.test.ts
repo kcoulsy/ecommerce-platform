@@ -46,6 +46,16 @@ describe("fulfillment routes", () => {
       trackingNumber: "1Z999",
       items: [{ orderItemId: item.id, quantity: 1 }],
     });
+    let events = await db
+      .select()
+      .from(schema.orderEvents)
+      .where(eq(schema.orderEvents.orderId, order.id));
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "fulfillment.created",
+        actorId: "admin-user",
+      }),
+    );
 
     let [orderRow] = await db.select().from(schema.orders).where(eq(schema.orders.id, order.id));
     let [itemRow] = await db
@@ -129,6 +139,16 @@ describe("fulfillment routes", () => {
     expect(await json(cancelResponse)).toMatchObject({
       data: { status: "cancelled" },
     });
+    const events = await db
+      .select()
+      .from(schema.orderEvents)
+      .where(eq(schema.orderEvents.orderId, order.id));
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "fulfillment.cancelled",
+        actorId: "admin-user",
+      }),
+    );
 
     const [orderRow] = await db.select().from(schema.orders).where(eq(schema.orders.id, order.id));
     const [itemRow] = await db
@@ -178,13 +198,15 @@ async function createPaidOrder(variantId: string, quantity: number, suffix: stri
 
   const completeResponse = await jsonRequest(
     "POST",
-    `/v1/checkout-sessions/${checkout.data.id}/complete`,
+    "/v1/internal/payments/confirm",
     {
+      checkoutSessionId: checkout.data.id,
       paymentProvider: "stripe",
       paymentIntentId: payment.data.paymentIntentId,
+      verifiedPaymentStatus: "paid",
       idempotencyKey: `complete-${suffix}`,
     },
-    customerHeaders,
+    internalPaymentHeaders,
   );
   const order = await json<{
     data: {
@@ -195,6 +217,11 @@ async function createPaidOrder(variantId: string, quantity: number, suffix: stri
 
   return order.data;
 }
+
+const internalPaymentHeaders = {
+  "content-type": "application/json",
+  "x-internal-payment-secret": "test-internal-payment-secret",
+};
 
 async function createSellableVariant(input: { quantityOnHand: number; sku: string }) {
   const suffix = input.sku;

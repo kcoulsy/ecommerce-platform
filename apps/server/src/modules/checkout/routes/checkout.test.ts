@@ -235,6 +235,63 @@ describe("checkout routes", () => {
     });
   });
 
+  test("rejects checkout updates after completion", async () => {
+    const session = await createAnonymousCheckoutSession();
+    const paymentIntentId = await createPaymentIntent(session.id, session.cookie);
+
+    await confirmPayment(session.id, paymentIntentId);
+
+    const address = await jsonRequest(
+      "PATCH",
+      `/v1/checkout-sessions/${session.id}/shipping-address`,
+      { city: "London" },
+      jsonHeadersWithCookie(session.cookie),
+    );
+    expect(address.status).toBe(409);
+    expect(await json(address)).toMatchObject({
+      error: { code: "CHECKOUT_SESSION_STATUS_CONFLICT" },
+    });
+
+    const payment = await jsonRequest(
+      "POST",
+      `/v1/checkout-sessions/${session.id}/payment-intent`,
+      {},
+      jsonHeadersWithCookie(session.cookie),
+    );
+    expect(payment.status).toBe(409);
+  });
+
+  test("refreshes stale cart item prices before checkout", async () => {
+    const variant = await createSellableVariant({
+      quantityOnHand: 5,
+      sku: "PRICE-REFRESH",
+      price: 2500,
+    });
+    const cartCookie = await getAnonymousCartCookie();
+    await jsonRequest(
+      "POST",
+      "/v1/cart/items",
+      { variantId: variant.id, quantity: 2 },
+      jsonHeadersWithCookie(cartCookie),
+    );
+
+    await db.update(schema.variants).set({ price: 3000 }).where(eq(schema.variants.id, variant.id));
+
+    const response = await app.request("/v1/checkout-sessions", {
+      method: "POST",
+      headers: jsonHeadersWithCookie(cartCookie),
+    });
+
+    expect(response.status).toBe(201);
+    expect(await json(response)).toMatchObject({
+      data: {
+        subtotal: 6000,
+        total: 6000,
+        items: [{ unitPrice: 3000, quantity: 2 }],
+      },
+    });
+  });
+
   test("protects checkout session reads by cart cookie or owning customer", async () => {
     const anonymous = await createAnonymousCheckoutSession();
     const otherCookie = await getAnonymousCartCookie();
@@ -303,12 +360,40 @@ async function createAnonymousCheckoutSession() {
   return { id: body.data.id, cookie };
 }
 
+async function createPaymentIntent(checkoutSessionId: string, cookie: string) {
+  const response = await jsonRequest(
+    "POST",
+    `/v1/checkout-sessions/${checkoutSessionId}/payment-intent`,
+    { idempotencyKey: `payment-${checkoutSessionId}` },
+    jsonHeadersWithCookie(cookie),
+  );
+  const body = await json<{ data: { paymentIntentId: string } }>(response);
+
+  return body.data.paymentIntentId;
+}
+
+async function confirmPayment(checkoutSessionId: string, paymentIntentId: string) {
+  return jsonRequest(
+    "POST",
+    "/v1/internal/payments/confirm",
+    {
+      checkoutSessionId,
+      paymentProvider: "stripe",
+      paymentIntentId,
+      verifiedPaymentStatus: "paid",
+      idempotencyKey: `complete-${checkoutSessionId}`,
+    },
+    internalPaymentHeaders,
+  );
+}
+
 async function createSellableVariant(input: {
   quantityOnHand: number;
   productStatus?: "draft" | "active";
   inventoryPolicy?: "deny_when_out_of_stock" | "allow_backorder";
   sku?: string;
   slug?: string;
+  price?: number;
 }) {
   const suffix = input.sku ?? crypto.randomUUID().slice(0, 8);
   const attribute = await createAttribute({
@@ -327,7 +412,7 @@ async function createSellableVariant(input: {
   });
   const variant = await createVariant(product.data.id, {
     sku: input.sku ?? `CHECKOUT-SKU-${suffix}`,
-    price: 2500,
+    price: input.price ?? 2500,
     currency: "USD",
     inventoryPolicy: input.inventoryPolicy ?? "deny_when_out_of_stock",
     attributes: [{ attributeId: attribute.data.id, optionId: option.data.id }],
@@ -339,6 +424,11 @@ async function createSellableVariant(input: {
 
   return { ...variant.data.variants[0]!, productId: product.data.id };
 }
+
+const internalPaymentHeaders = {
+  "content-type": "application/json",
+  "x-internal-payment-secret": "test-internal-payment-secret",
+};
 
 async function getAnonymousCartCookie() {
   const response = await app.request("/v1/cart");

@@ -1,4 +1,4 @@
-import { afterAll, mock } from "bun:test";
+import { afterAll } from "bun:test";
 import { Database } from "bun:sqlite";
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,20 +18,9 @@ process.env.DATABASE_URL = `file:${databasePath}`;
 process.env.BETTER_AUTH_SECRET = "test-secret-with-at-least-thirty-two-chars";
 process.env.BETTER_AUTH_URL = "http://localhost:3000";
 process.env.CORS_ORIGIN = "http://localhost:3001";
+process.env.CORS_ORIGINS = "http://localhost:3001,http://localhost:3002";
+process.env.INTERNAL_PAYMENT_SECRET = "test-internal-payment-secret";
 process.env.NODE_ENV = "test";
-
-mock.module("@ecommerce-platform/auth", () => ({
-  auth: {
-    api: {
-      getSession: async ({ headers }: { headers: Headers }) => {
-        const id = headers.get("x-test-user-id");
-
-        return id ? { user: { id } } : null;
-      },
-    },
-    handler: () => new Response("OK"),
-  },
-}));
 
 function migrateDatabase() {
   const sqlite = new Database(databasePath);

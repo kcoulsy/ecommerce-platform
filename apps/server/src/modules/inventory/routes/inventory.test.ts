@@ -117,6 +117,7 @@ describe("inventory routes", () => {
           variantId,
           delta: -4,
           reason: "cycle_count",
+          actorId: "admin-user",
           quantityOnHandBefore: 10,
           quantityOnHandAfter: 6,
         },

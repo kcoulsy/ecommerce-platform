@@ -21,11 +21,10 @@ export const jsonBody = <TSchema extends ZodType>(schema: TSchema) => ({
   content: jsonContent(schema),
 });
 
-export const dataResponseSchema = z
-  .object({
-    data: z.unknown(),
-  })
-  .openapi("DataResponse");
+export const dataResponseSchema = <TSchema extends ZodType>(schema: TSchema) =>
+  z.object({
+    data: schema,
+  });
 
 export const jsonValidator = <TSchema extends ZodType>(schema: TSchema) =>
   zValidator("json", schema, validationHook);

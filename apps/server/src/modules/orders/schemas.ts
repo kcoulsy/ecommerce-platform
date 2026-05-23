@@ -26,9 +26,11 @@ export const fulfillmentStatusSchema = z.enum([
   "cancelled",
 ]);
 
-export const completeCheckoutSchema = z.object({
+export const confirmPaymentSchema = z.object({
+  checkoutSessionId: z.string().trim().min(1).max(160),
   paymentProvider: z.string().trim().min(1).max(80).default("stripe"),
   paymentIntentId: z.string().trim().min(1).max(160),
+  verifiedPaymentStatus: z.enum(["paid", "failed"]),
   idempotencyKey: z.string().trim().min(1).max(160).optional(),
 });
 

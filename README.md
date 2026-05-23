@@ -76,10 +76,10 @@ If you want to add app-specific blocks instead of shared primitives, run the sha
 ecommerce-platform/
 ├── apps/
 │   ├── web/         # Frontend application (React + TanStack Router)
-│   └── server/      # Backend API (Hono)
+│   ├── admin/       # Admin application (React + TanStack Router)
+│   └── server/      # Backend API, auth, and business logic (Hono)
 ├── packages/
 │   ├── ui/          # Shared shadcn/ui components and styles
-│   ├── auth/        # Authentication configuration & logic
 │   └── db/          # Database schema & queries
 ```
 

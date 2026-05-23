@@ -1,7 +1,6 @@
-import { auth } from "@ecommerce-platform/auth";
 import { OpenAPIHono, z } from "@hono/zod-openapi";
-import { unauthorized } from "../../../lib/api-error";
 import { requireAdmin } from "../../../middleware/admin";
+import { requireSessionUserId } from "../../auth";
 import { mapCustomer, mapCustomerAddress, mapCustomerSummary } from "../mappers";
 import { createCustomer, getOrCreateCustomerForUser } from "../mutations/create-customer";
 import { updateCustomer, updateSelfCustomer } from "../mutations/update-customer";
@@ -365,12 +364,5 @@ customerRoutes.openapi(
 );
 
 async function getCurrentCustomer(headers: Headers) {
-  const session = await auth.api.getSession({ headers });
-  const sessionUser = session?.user as { id?: string } | undefined;
-
-  if (!sessionUser?.id) {
-    throw unauthorized("Authentication required");
-  }
-
-  return getOrCreateCustomerForUser(sessionUser.id);
+  return getOrCreateCustomerForUser(await requireSessionUserId(headers));
 }

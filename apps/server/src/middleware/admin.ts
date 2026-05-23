@@ -1,38 +1,26 @@
-import { auth } from "@ecommerce-platform/auth";
-import { db } from "@ecommerce-platform/db";
-import { user } from "@ecommerce-platform/db/schema";
-import { eq } from "drizzle-orm";
+import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
-import { forbidden, unauthorized } from "../lib/api-error";
+import { unauthorized } from "../lib/api-error";
+import { type AuthUser, requireAdminUser } from "../modules/auth";
 
-type SessionUser = {
-  id?: string;
-};
+export type AdminActor = Pick<AuthUser, "id" | "role"> & { role: "admin" };
+
+const ADMIN_ACTOR_CONTEXT_KEY = "adminActor";
 
 export const requireAdmin = createMiddleware(async (c, next) => {
-  const session = await auth.api.getSession({
-    headers: c.req.raw.headers,
-  });
+  const actor = await requireAdminUser(c.req.raw.headers);
 
-  const sessionUser = session?.user as SessionUser | undefined;
+  c.set(ADMIN_ACTOR_CONTEXT_KEY, { id: actor.id, role: "admin" } satisfies AdminActor);
 
-  if (!sessionUser?.id) {
-    throw unauthorized("Authentication required");
-  }
+  await next();
+});
 
-  const [actor] = await db
-    .select({ id: user.id, role: user.role })
-    .from(user)
-    .where(eq(user.id, sessionUser.id))
-    .limit(1);
+export function getAdminActor(c: Context): AdminActor {
+  const actor = c.get(ADMIN_ACTOR_CONTEXT_KEY) as AdminActor | undefined;
 
   if (!actor) {
     throw unauthorized("Authentication required");
   }
 
-  if (actor.role !== "admin") {
-    throw forbidden("Admin access required");
-  }
-
-  await next();
-});
+  return actor;
+}

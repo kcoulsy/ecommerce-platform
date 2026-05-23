@@ -28,6 +28,21 @@ const bannerIdParamsSchema = z.object({
 });
 
 const listResponseSchema = z.object({ data: z.array(z.unknown()) });
+const dateTimeSchema = z.string().datetime();
+const adminBannerResponseSchema = z.object({
+  id: z.string(),
+  blockKey: z.string(),
+  title: z.string(),
+  message: z.string(),
+  ctaLabel: z.string().nullable(),
+  ctaHref: z.string().nullable(),
+  active: z.boolean(),
+  startsAt: dateTimeSchema.nullable(),
+  endsAt: dateTimeSchema.nullable(),
+  createdAt: dateTimeSchema,
+  updatedAt: dateTimeSchema,
+});
+const deleteBannerResponseSchema = z.object({ id: z.string() });
 
 export const bannerRoutes = new OpenAPIHono();
 
@@ -79,7 +94,7 @@ bannerRoutes.openapi(
     request: { body: jsonBody(createBannerSchema) },
     responses: {
       201: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(adminBannerResponseSchema)),
         description: "Create a banner",
       },
     },
@@ -98,7 +113,7 @@ bannerRoutes.openapi(
     request: { params: bannerIdParamsSchema },
     responses: {
       200: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(adminBannerResponseSchema)),
         description: "Get an admin banner",
       },
     },
@@ -121,7 +136,7 @@ bannerRoutes.openapi(
     },
     responses: {
       200: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(adminBannerResponseSchema)),
         description: "Update a banner",
       },
     },
@@ -140,7 +155,7 @@ bannerRoutes.openapi(
     request: { params: bannerIdParamsSchema },
     responses: {
       200: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(deleteBannerResponseSchema)),
         description: "Delete a banner",
       },
     },

@@ -1,5 +1,5 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { requireAdmin } from "../../../middleware/admin";
+import { getAdminActor, requireAdmin } from "../../../middleware/admin";
 import { mapFulfillment } from "../mappers";
 import { cancelFulfillment } from "../mutations/cancel-fulfillment";
 import { createFulfillment } from "../mutations/create-fulfillment";
@@ -36,6 +36,29 @@ const fulfillmentIdParamsSchema = z.object({
     }),
 });
 
+const dateTimeSchema = z.string().datetime();
+const fulfillmentItemResponseSchema = z.object({
+  id: z.string(),
+  fulfillmentId: z.string(),
+  orderItemId: z.string(),
+  quantity: z.number(),
+  createdAt: dateTimeSchema,
+});
+const fulfillmentResponseSchema = z.object({
+  id: z.string(),
+  orderId: z.string(),
+  status: z.string(),
+  carrier: z.string().nullable(),
+  trackingNumber: z.string().nullable(),
+  trackingUrl: z.string().nullable(),
+  shippedAt: dateTimeSchema,
+  cancelledAt: dateTimeSchema.nullable(),
+  items: z.array(fulfillmentItemResponseSchema),
+  createdAt: dateTimeSchema,
+  updatedAt: dateTimeSchema,
+});
+const fulfillmentListResponseSchema = z.array(fulfillmentResponseSchema);
+
 export const fulfillmentRoutes = new OpenAPIHono();
 
 fulfillmentRoutes.use("/admin/*", requireAdmin);
@@ -47,7 +70,7 @@ fulfillmentRoutes.openapi(
     request: { params: orderIdParamsSchema },
     responses: {
       200: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(fulfillmentListResponseSchema)),
         description: "List fulfillments for an order",
       },
     },
@@ -72,14 +95,14 @@ fulfillmentRoutes.openapi(
     },
     responses: {
       201: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(fulfillmentResponseSchema)),
         description: "Create a fulfillment for order items",
       },
     },
   }),
   async (c) => {
     const fulfillment = await createFulfillment(c.req.valid("param").orderId, c.req.valid("json"), {
-      actorId: c.req.raw.headers.get("x-test-user-id"),
+      actorId: getAdminActor(c).id,
     });
 
     return c.json({ data: mapFulfillment(fulfillment) }, 201);
@@ -97,7 +120,7 @@ fulfillmentRoutes.openapi(
     },
     responses: {
       200: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(fulfillmentResponseSchema)),
         description: "Update fulfillment tracking details",
       },
     },
@@ -106,7 +129,7 @@ fulfillmentRoutes.openapi(
     const fulfillment = await updateFulfillment(
       c.req.valid("param").fulfillmentId,
       c.req.valid("json"),
-      { actorId: c.req.raw.headers.get("x-test-user-id") },
+      { actorId: getAdminActor(c).id },
     );
 
     return c.json({ data: mapFulfillment(fulfillment) }, 200);
@@ -120,14 +143,14 @@ fulfillmentRoutes.openapi(
     request: { params: fulfillmentIdParamsSchema },
     responses: {
       200: {
-        content: jsonContent(dataResponseSchema),
+        content: jsonContent(dataResponseSchema(fulfillmentResponseSchema)),
         description: "Cancel a fulfillment and release fulfilled quantities",
       },
     },
   }),
   async (c) => {
     const fulfillment = await cancelFulfillment(c.req.valid("param").fulfillmentId, {
-      actorId: c.req.raw.headers.get("x-test-user-id"),
+      actorId: getAdminActor(c).id,
     });
 
     return c.json({ data: mapFulfillment(fulfillment) }, 200);
