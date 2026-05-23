@@ -396,6 +396,199 @@ export const searchIndexJobs = sqliteTable(
   ],
 );
 
+export const searchIndexJobsRelations = relations(searchIndexJobs, ({ one }) => ({
+  product: one(products, {
+    fields: [searchIndexJobs.relatedProductId],
+    references: [products.id],
+  }),
+  variant: one(variants, {
+    fields: [searchIndexJobs.relatedVariantId],
+    references: [variants.id],
+  }),
+}));
+
+export const paymentAttempts = sqliteTable(
+  "payment_attempts",
+  {
+    id: text("id").primaryKey(),
+    checkoutSessionId: text("checkout_session_id")
+      .notNull()
+      .references(() => checkoutSessions.id, { onDelete: "cascade" }),
+    orderId: text("order_id").references(() => orders.id, { onDelete: "set null" }),
+    provider: text("provider").notNull(),
+    providerPaymentIntentId: text("provider_payment_intent_id").notNull(),
+    providerClientSecret: text("provider_client_secret"),
+    amount: integer("amount").notNull(),
+    currency: text("currency").notNull(),
+    status: text("status").default("requires_payment_method").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    failureCode: text("failure_code"),
+    failureMessage: text("failure_message"),
+    fraudStatus: text("fraud_status"),
+    metadata: text("metadata", { mode: "json" }).$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("payment_attempts_checkout_session_id_idx").on(table.checkoutSessionId),
+    index("payment_attempts_order_id_idx").on(table.orderId),
+    uniqueIndex("payment_attempts_provider_intent_idx").on(
+      table.provider,
+      table.providerPaymentIntentId,
+    ),
+    uniqueIndex("payment_attempts_idempotency_key_idx").on(table.idempotencyKey),
+    index("payment_attempts_status_created_at_idx").on(table.status, table.createdAt),
+  ],
+);
+
+export const paymentEvents = sqliteTable(
+  "payment_events",
+  {
+    id: text("id").primaryKey(),
+    provider: text("provider").notNull(),
+    providerEventId: text("provider_event_id").notNull(),
+    eventType: text("event_type").notNull(),
+    paymentAttemptId: text("payment_attempt_id").references(() => paymentAttempts.id, {
+      onDelete: "set null",
+    }),
+    orderId: text("order_id").references(() => orders.id, { onDelete: "set null" }),
+    payload: text("payload", { mode: "json" }).$type<Record<string, unknown>>(),
+    processingStatus: text("processing_status").default("processed").notNull(),
+    errorMessage: text("error_message"),
+    processedAt: timestamp("processed_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("payment_events_provider_event_idx").on(table.provider, table.providerEventId),
+    index("payment_events_payment_attempt_id_idx").on(table.paymentAttemptId),
+    index("payment_events_order_id_idx").on(table.orderId),
+    index("payment_events_status_created_at_idx").on(table.processingStatus, table.createdAt),
+  ],
+);
+
+export const promotions = sqliteTable(
+  "promotions",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    status: text("status").default("active").notNull(),
+    discountType: text("discount_type").notNull(),
+    discountValue: integer("discount_value").notNull(),
+    currency: text("currency"),
+    minimumSubtotal: integer("minimum_subtotal").default(0).notNull(),
+    startsAt: timestamp("starts_at"),
+    endsAt: timestamp("ends_at"),
+    usageLimit: integer("usage_limit"),
+    usageCount: integer("usage_count").default(0).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("promotions_status_idx").on(table.status),
+    index("promotions_schedule_idx").on(table.startsAt, table.endsAt),
+  ],
+);
+
+export const promotionCoupons = sqliteTable(
+  "promotion_coupons",
+  {
+    id: text("id").primaryKey(),
+    promotionId: text("promotion_id")
+      .notNull()
+      .references(() => promotions.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    status: text("status").default("active").notNull(),
+    usageLimit: integer("usage_limit"),
+    usageCount: integer("usage_count").default(0).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("promotion_coupons_code_idx").on(table.code),
+    index("promotion_coupons_promotion_id_idx").on(table.promotionId),
+    index("promotion_coupons_status_idx").on(table.status),
+  ],
+);
+
+export const refunds = sqliteTable(
+  "refunds",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    providerRefundId: text("provider_refund_id"),
+    amount: integer("amount").notNull(),
+    currency: text("currency").notNull(),
+    status: text("status").default("succeeded").notNull(),
+    reason: text("reason"),
+    restock: boolean("restock").default(false).notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    metadata: text("metadata", { mode: "json" }).$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("refunds_order_id_idx").on(table.orderId),
+    uniqueIndex("refunds_idempotency_key_idx").on(table.idempotencyKey),
+    uniqueIndex("refunds_provider_refund_idx").on(table.provider, table.providerRefundId),
+    index("refunds_status_created_at_idx").on(table.status, table.createdAt),
+  ],
+);
+
+export const refundItems = sqliteTable(
+  "refund_items",
+  {
+    id: text("id").primaryKey(),
+    refundId: text("refund_id")
+      .notNull()
+      .references(() => refunds.id, { onDelete: "cascade" }),
+    orderItemId: text("order_item_id")
+      .notNull()
+      .references(() => orderItems.id, { onDelete: "restrict" }),
+    quantity: integer("quantity").notNull(),
+    amount: integer("amount").notNull(),
+    restock: boolean("restock").default(false).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("refund_items_refund_id_idx").on(table.refundId),
+    index("refund_items_order_item_id_idx").on(table.orderItemId),
+  ],
+);
+
+export const workerRuns = sqliteTable(
+  "worker_runs",
+  {
+    id: text("id").primaryKey(),
+    jobName: text("job_name").notNull(),
+    status: text("status").default("running").notNull(),
+    processedCount: integer("processed_count").default(0).notNull(),
+    failedCount: integer("failed_count").default(0).notNull(),
+    errorMessage: text("error_message"),
+    startedAt: timestamp("started_at").defaultNow().notNull(),
+    finishedAt: timestamp("finished_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("worker_runs_job_status_idx").on(table.jobName, table.status),
+    index("worker_runs_started_at_idx").on(table.startedAt),
+  ],
+);
+
 export const carts = sqliteTable(
   "carts",
   {
@@ -979,5 +1172,58 @@ export const orderEventsRelations = relations(orderEvents, ({ one }) => ({
   order: one(orders, {
     fields: [orderEvents.orderId],
     references: [orders.id],
+  }),
+}));
+
+export const paymentAttemptsRelations = relations(paymentAttempts, ({ one, many }) => ({
+  checkoutSession: one(checkoutSessions, {
+    fields: [paymentAttempts.checkoutSessionId],
+    references: [checkoutSessions.id],
+  }),
+  order: one(orders, {
+    fields: [paymentAttempts.orderId],
+    references: [orders.id],
+  }),
+  events: many(paymentEvents),
+}));
+
+export const paymentEventsRelations = relations(paymentEvents, ({ one }) => ({
+  paymentAttempt: one(paymentAttempts, {
+    fields: [paymentEvents.paymentAttemptId],
+    references: [paymentAttempts.id],
+  }),
+  order: one(orders, {
+    fields: [paymentEvents.orderId],
+    references: [orders.id],
+  }),
+}));
+
+export const promotionsRelations = relations(promotions, ({ many }) => ({
+  coupons: many(promotionCoupons),
+}));
+
+export const promotionCouponsRelations = relations(promotionCoupons, ({ one }) => ({
+  promotion: one(promotions, {
+    fields: [promotionCoupons.promotionId],
+    references: [promotions.id],
+  }),
+}));
+
+export const refundsRelations = relations(refunds, ({ one, many }) => ({
+  order: one(orders, {
+    fields: [refunds.orderId],
+    references: [orders.id],
+  }),
+  items: many(refundItems),
+}));
+
+export const refundItemsRelations = relations(refundItems, ({ one }) => ({
+  refund: one(refunds, {
+    fields: [refundItems.refundId],
+    references: [refunds.id],
+  }),
+  orderItem: one(orderItems, {
+    fields: [refundItems.orderItemId],
+    references: [orderItems.id],
   }),
 }));

@@ -58,4 +58,5 @@ app.get("/", (c) => {
   return c.text("OK");
 });
 
+export type AppType = typeof app;
 export default app;

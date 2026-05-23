@@ -1,0 +1,130 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { useForm } from "@tanstack/react-form";
+import z from "zod";
+import { useCreateNavigationMenuMutation } from "@/hooks/use-navigation";
+import { AdminPageHeader } from "@/components/admin-page-header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+
+export const Route = createFileRoute("/_authenticated/navigation/new")({
+  component: NewNavigationPage,
+});
+
+function NewNavigationPage() {
+  const navigate = useNavigate();
+  const createMenu = useCreateNavigationMenuMutation();
+
+  const form = useForm({
+    defaultValues: {
+      handle: "",
+      title: "",
+      active: true,
+    },
+    onSubmit: async ({ value }) => {
+      await createMenu.mutateAsync(
+        {
+          handle: value.handle,
+          title: value.title,
+          active: value.active,
+        },
+        {
+          onSuccess: () => {
+            toast.success("Navigation menu created");
+            navigate({ to: "/navigation" });
+          },
+          onError: () => {
+            toast.error("Failed to create navigation menu");
+          },
+        }
+      );
+    },
+    validators: {
+      onSubmit: z.object({
+        handle: z.string().min(1, "Handle is required"),
+        title: z.string().min(1, "Title is required"),
+        active: z.boolean(),
+      }),
+    },
+  });
+
+  return (
+    <div className="space-y-4">
+      <AdminPageHeader title="New Navigation Menu" description="Create a new navigation menu." />
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          form.handleSubmit();
+        }}
+        className="max-w-lg space-y-4"
+      >
+        <form.Field name="handle">
+          {(field) => (
+            <div className="space-y-2">
+              <Label htmlFor={field.name}>Handle</Label>
+              <Input
+                id={field.name}
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+              />
+              {field.state.meta.errors.map((error) => (
+                <p key={error?.message} className="text-destructive text-xs">
+                  {error?.message}
+                </p>
+              ))}
+            </div>
+          )}
+        </form.Field>
+
+        <form.Field name="title">
+          {(field) => (
+            <div className="space-y-2">
+              <Label htmlFor={field.name}>Title</Label>
+              <Input
+                id={field.name}
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+              />
+              {field.state.meta.errors.map((error) => (
+                <p key={error?.message} className="text-destructive text-xs">
+                  {error?.message}
+                </p>
+              ))}
+            </div>
+          )}
+        </form.Field>
+
+        <form.Field name="active">
+          {(field) => (
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id={field.name}
+                checked={field.state.value}
+                onCheckedChange={(checked) => field.handleChange(checked === true)}
+              />
+              <Label htmlFor={field.name}>Active</Label>
+            </div>
+          )}
+        </form.Field>
+
+        <form.Subscribe
+          selector={(state) => ({ canSubmit: state.canSubmit, isSubmitting: state.isSubmitting })}
+        >
+          {({ canSubmit, isSubmitting }) => (
+            <Button type="submit" disabled={!canSubmit || isSubmitting || createMenu.isPending}>
+              {createMenu.isPending ? "Creating..." : "Create Menu"}
+            </Button>
+          )}
+        </form.Subscribe>
+      </form>
+    </div>
+  );
+}

@@ -10,17 +10,50 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
+import { Route as AuthenticatedSearchIndexJobsIndexRouteImport } from './routes/_authenticated.search-index-jobs.index'
+import { Route as AuthenticatedProductsIndexRouteImport } from './routes/_authenticated.products.index'
+import { Route as AuthenticatedOrdersIndexRouteImport } from './routes/_authenticated.orders.index'
+import { Route as AuthenticatedNavigationIndexRouteImport } from './routes/_authenticated.navigation.index'
+import { Route as AuthenticatedInventoryIndexRouteImport } from './routes/_authenticated.inventory.index'
+import { Route as AuthenticatedFulfillmentsIndexRouteImport } from './routes/_authenticated.fulfillments.index'
+import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated.customers.index'
+import { Route as AuthenticatedCollectionsIndexRouteImport } from './routes/_authenticated.collections.index'
+import { Route as AuthenticatedCategoriesIndexRouteImport } from './routes/_authenticated.categories.index'
+import { Route as AuthenticatedBannersIndexRouteImport } from './routes/_authenticated.banners.index'
+import { Route as AuthenticatedAttributesIndexRouteImport } from './routes/_authenticated.attributes.index'
+import { Route as AuthenticatedProductsNewRouteImport } from './routes/_authenticated.products.new'
+import { Route as AuthenticatedProductsProductIdRouteImport } from './routes/_authenticated.products.$productId'
+import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated.orders.$orderId'
+import { Route as AuthenticatedNavigationNewRouteImport } from './routes/_authenticated.navigation.new'
+import { Route as AuthenticatedNavigationMenuIdRouteImport } from './routes/_authenticated.navigation.$menuId'
+import { Route as AuthenticatedCustomersNewRouteImport } from './routes/_authenticated.customers.new'
+import { Route as AuthenticatedCustomersCustomerIdRouteImport } from './routes/_authenticated.customers.$customerId'
+import { Route as AuthenticatedCollectionsNewRouteImport } from './routes/_authenticated.collections.new'
+import { Route as AuthenticatedCollectionsCollectionIdRouteImport } from './routes/_authenticated.collections.$collectionId'
+import { Route as AuthenticatedCategoriesNewRouteImport } from './routes/_authenticated.categories.new'
+import { Route as AuthenticatedCategoriesCategoryIdRouteImport } from './routes/_authenticated.categories.$categoryId'
+import { Route as AuthenticatedBannersNewRouteImport } from './routes/_authenticated.banners.new'
+import { Route as AuthenticatedBannersBannerIdRouteImport } from './routes/_authenticated.banners.$bannerId'
+import { Route as AuthenticatedAttributesNewRouteImport } from './routes/_authenticated.attributes.new'
+import { Route as AuthenticatedAttributesAttributeIdRouteImport } from './routes/_authenticated.attributes.$attributeId'
+import { Route as AuthenticatedProductsProductIdEditRouteImport } from './routes/_authenticated.products.$productId.edit'
+import { Route as AuthenticatedNavigationMenuIdEditRouteImport } from './routes/_authenticated.navigation.$menuId.edit'
+import { Route as AuthenticatedCustomersCustomerIdEditRouteImport } from './routes/_authenticated.customers.$customerId.edit'
+import { Route as AuthenticatedCollectionsCollectionIdEditRouteImport } from './routes/_authenticated.collections.$collectionId.edit'
+import { Route as AuthenticatedCategoriesCategoryIdEditRouteImport } from './routes/_authenticated.categories.$categoryId.edit'
+import { Route as AuthenticatedBannersBannerIdEditRouteImport } from './routes/_authenticated.banners.$bannerId.edit'
+import { Route as AuthenticatedAttributesAttributeIdEditRouteImport } from './routes/_authenticated.attributes.$attributeId.edit'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
+const AuthenticatedRoute = AuthenticatedRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -28,34 +61,446 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedSearchIndexJobsIndexRoute =
+  AuthenticatedSearchIndexJobsIndexRouteImport.update({
+    id: '/search-index-jobs/',
+    path: '/search-index-jobs/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProductsIndexRoute =
+  AuthenticatedProductsIndexRouteImport.update({
+    id: '/products/',
+    path: '/products/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedOrdersIndexRoute =
+  AuthenticatedOrdersIndexRouteImport.update({
+    id: '/orders/',
+    path: '/orders/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedNavigationIndexRoute =
+  AuthenticatedNavigationIndexRouteImport.update({
+    id: '/navigation/',
+    path: '/navigation/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedInventoryIndexRoute =
+  AuthenticatedInventoryIndexRouteImport.update({
+    id: '/inventory/',
+    path: '/inventory/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedFulfillmentsIndexRoute =
+  AuthenticatedFulfillmentsIndexRouteImport.update({
+    id: '/fulfillments/',
+    path: '/fulfillments/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCustomersIndexRoute =
+  AuthenticatedCustomersIndexRouteImport.update({
+    id: '/customers/',
+    path: '/customers/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCollectionsIndexRoute =
+  AuthenticatedCollectionsIndexRouteImport.update({
+    id: '/collections/',
+    path: '/collections/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCategoriesIndexRoute =
+  AuthenticatedCategoriesIndexRouteImport.update({
+    id: '/categories/',
+    path: '/categories/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedBannersIndexRoute =
+  AuthenticatedBannersIndexRouteImport.update({
+    id: '/banners/',
+    path: '/banners/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAttributesIndexRoute =
+  AuthenticatedAttributesIndexRouteImport.update({
+    id: '/attributes/',
+    path: '/attributes/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProductsNewRoute =
+  AuthenticatedProductsNewRouteImport.update({
+    id: '/products/new',
+    path: '/products/new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProductsProductIdRoute =
+  AuthenticatedProductsProductIdRouteImport.update({
+    id: '/products/$productId',
+    path: '/products/$productId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedOrdersOrderIdRoute =
+  AuthenticatedOrdersOrderIdRouteImport.update({
+    id: '/orders/$orderId',
+    path: '/orders/$orderId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedNavigationNewRoute =
+  AuthenticatedNavigationNewRouteImport.update({
+    id: '/navigation/new',
+    path: '/navigation/new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedNavigationMenuIdRoute =
+  AuthenticatedNavigationMenuIdRouteImport.update({
+    id: '/navigation/$menuId',
+    path: '/navigation/$menuId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCustomersNewRoute =
+  AuthenticatedCustomersNewRouteImport.update({
+    id: '/customers/new',
+    path: '/customers/new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCustomersCustomerIdRoute =
+  AuthenticatedCustomersCustomerIdRouteImport.update({
+    id: '/customers/$customerId',
+    path: '/customers/$customerId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCollectionsNewRoute =
+  AuthenticatedCollectionsNewRouteImport.update({
+    id: '/collections/new',
+    path: '/collections/new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCollectionsCollectionIdRoute =
+  AuthenticatedCollectionsCollectionIdRouteImport.update({
+    id: '/collections/$collectionId',
+    path: '/collections/$collectionId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCategoriesNewRoute =
+  AuthenticatedCategoriesNewRouteImport.update({
+    id: '/categories/new',
+    path: '/categories/new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCategoriesCategoryIdRoute =
+  AuthenticatedCategoriesCategoryIdRouteImport.update({
+    id: '/categories/$categoryId',
+    path: '/categories/$categoryId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedBannersNewRoute = AuthenticatedBannersNewRouteImport.update({
+  id: '/banners/new',
+  path: '/banners/new',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedBannersBannerIdRoute =
+  AuthenticatedBannersBannerIdRouteImport.update({
+    id: '/banners/$bannerId',
+    path: '/banners/$bannerId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAttributesNewRoute =
+  AuthenticatedAttributesNewRouteImport.update({
+    id: '/attributes/new',
+    path: '/attributes/new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAttributesAttributeIdRoute =
+  AuthenticatedAttributesAttributeIdRouteImport.update({
+    id: '/attributes/$attributeId',
+    path: '/attributes/$attributeId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProductsProductIdEditRoute =
+  AuthenticatedProductsProductIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedProductsProductIdRoute,
+  } as any)
+const AuthenticatedNavigationMenuIdEditRoute =
+  AuthenticatedNavigationMenuIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedNavigationMenuIdRoute,
+  } as any)
+const AuthenticatedCustomersCustomerIdEditRoute =
+  AuthenticatedCustomersCustomerIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedCustomersCustomerIdRoute,
+  } as any)
+const AuthenticatedCollectionsCollectionIdEditRoute =
+  AuthenticatedCollectionsCollectionIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedCollectionsCollectionIdRoute,
+  } as any)
+const AuthenticatedCategoriesCategoryIdEditRoute =
+  AuthenticatedCategoriesCategoryIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedCategoriesCategoryIdRoute,
+  } as any)
+const AuthenticatedBannersBannerIdEditRoute =
+  AuthenticatedBannersBannerIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedBannersBannerIdRoute,
+  } as any)
+const AuthenticatedAttributesAttributeIdEditRoute =
+  AuthenticatedAttributesAttributeIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedAttributesAttributeIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/attributes/$attributeId': typeof AuthenticatedAttributesAttributeIdRouteWithChildren
+  '/attributes/new': typeof AuthenticatedAttributesNewRoute
+  '/banners/$bannerId': typeof AuthenticatedBannersBannerIdRouteWithChildren
+  '/banners/new': typeof AuthenticatedBannersNewRoute
+  '/categories/$categoryId': typeof AuthenticatedCategoriesCategoryIdRouteWithChildren
+  '/categories/new': typeof AuthenticatedCategoriesNewRoute
+  '/collections/$collectionId': typeof AuthenticatedCollectionsCollectionIdRouteWithChildren
+  '/collections/new': typeof AuthenticatedCollectionsNewRoute
+  '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRouteWithChildren
+  '/customers/new': typeof AuthenticatedCustomersNewRoute
+  '/navigation/$menuId': typeof AuthenticatedNavigationMenuIdRouteWithChildren
+  '/navigation/new': typeof AuthenticatedNavigationNewRoute
+  '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
+  '/products/$productId': typeof AuthenticatedProductsProductIdRouteWithChildren
+  '/products/new': typeof AuthenticatedProductsNewRoute
+  '/attributes/': typeof AuthenticatedAttributesIndexRoute
+  '/banners/': typeof AuthenticatedBannersIndexRoute
+  '/categories/': typeof AuthenticatedCategoriesIndexRoute
+  '/collections/': typeof AuthenticatedCollectionsIndexRoute
+  '/customers/': typeof AuthenticatedCustomersIndexRoute
+  '/fulfillments/': typeof AuthenticatedFulfillmentsIndexRoute
+  '/inventory/': typeof AuthenticatedInventoryIndexRoute
+  '/navigation/': typeof AuthenticatedNavigationIndexRoute
+  '/orders/': typeof AuthenticatedOrdersIndexRoute
+  '/products/': typeof AuthenticatedProductsIndexRoute
+  '/search-index-jobs/': typeof AuthenticatedSearchIndexJobsIndexRoute
+  '/attributes/$attributeId/edit': typeof AuthenticatedAttributesAttributeIdEditRoute
+  '/banners/$bannerId/edit': typeof AuthenticatedBannersBannerIdEditRoute
+  '/categories/$categoryId/edit': typeof AuthenticatedCategoriesCategoryIdEditRoute
+  '/collections/$collectionId/edit': typeof AuthenticatedCollectionsCollectionIdEditRoute
+  '/customers/$customerId/edit': typeof AuthenticatedCustomersCustomerIdEditRoute
+  '/navigation/$menuId/edit': typeof AuthenticatedNavigationMenuIdEditRoute
+  '/products/$productId/edit': typeof AuthenticatedProductsProductIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/attributes/$attributeId': typeof AuthenticatedAttributesAttributeIdRouteWithChildren
+  '/attributes/new': typeof AuthenticatedAttributesNewRoute
+  '/banners/$bannerId': typeof AuthenticatedBannersBannerIdRouteWithChildren
+  '/banners/new': typeof AuthenticatedBannersNewRoute
+  '/categories/$categoryId': typeof AuthenticatedCategoriesCategoryIdRouteWithChildren
+  '/categories/new': typeof AuthenticatedCategoriesNewRoute
+  '/collections/$collectionId': typeof AuthenticatedCollectionsCollectionIdRouteWithChildren
+  '/collections/new': typeof AuthenticatedCollectionsNewRoute
+  '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRouteWithChildren
+  '/customers/new': typeof AuthenticatedCustomersNewRoute
+  '/navigation/$menuId': typeof AuthenticatedNavigationMenuIdRouteWithChildren
+  '/navigation/new': typeof AuthenticatedNavigationNewRoute
+  '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
+  '/products/$productId': typeof AuthenticatedProductsProductIdRouteWithChildren
+  '/products/new': typeof AuthenticatedProductsNewRoute
+  '/attributes': typeof AuthenticatedAttributesIndexRoute
+  '/banners': typeof AuthenticatedBannersIndexRoute
+  '/categories': typeof AuthenticatedCategoriesIndexRoute
+  '/collections': typeof AuthenticatedCollectionsIndexRoute
+  '/customers': typeof AuthenticatedCustomersIndexRoute
+  '/fulfillments': typeof AuthenticatedFulfillmentsIndexRoute
+  '/inventory': typeof AuthenticatedInventoryIndexRoute
+  '/navigation': typeof AuthenticatedNavigationIndexRoute
+  '/orders': typeof AuthenticatedOrdersIndexRoute
+  '/products': typeof AuthenticatedProductsIndexRoute
+  '/search-index-jobs': typeof AuthenticatedSearchIndexJobsIndexRoute
+  '/attributes/$attributeId/edit': typeof AuthenticatedAttributesAttributeIdEditRoute
+  '/banners/$bannerId/edit': typeof AuthenticatedBannersBannerIdEditRoute
+  '/categories/$categoryId/edit': typeof AuthenticatedCategoriesCategoryIdEditRoute
+  '/collections/$collectionId/edit': typeof AuthenticatedCollectionsCollectionIdEditRoute
+  '/customers/$customerId/edit': typeof AuthenticatedCustomersCustomerIdEditRoute
+  '/navigation/$menuId/edit': typeof AuthenticatedNavigationMenuIdEditRoute
+  '/products/$productId/edit': typeof AuthenticatedProductsProductIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
+  '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/attributes/$attributeId': typeof AuthenticatedAttributesAttributeIdRouteWithChildren
+  '/_authenticated/attributes/new': typeof AuthenticatedAttributesNewRoute
+  '/_authenticated/banners/$bannerId': typeof AuthenticatedBannersBannerIdRouteWithChildren
+  '/_authenticated/banners/new': typeof AuthenticatedBannersNewRoute
+  '/_authenticated/categories/$categoryId': typeof AuthenticatedCategoriesCategoryIdRouteWithChildren
+  '/_authenticated/categories/new': typeof AuthenticatedCategoriesNewRoute
+  '/_authenticated/collections/$collectionId': typeof AuthenticatedCollectionsCollectionIdRouteWithChildren
+  '/_authenticated/collections/new': typeof AuthenticatedCollectionsNewRoute
+  '/_authenticated/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRouteWithChildren
+  '/_authenticated/customers/new': typeof AuthenticatedCustomersNewRoute
+  '/_authenticated/navigation/$menuId': typeof AuthenticatedNavigationMenuIdRouteWithChildren
+  '/_authenticated/navigation/new': typeof AuthenticatedNavigationNewRoute
+  '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
+  '/_authenticated/products/$productId': typeof AuthenticatedProductsProductIdRouteWithChildren
+  '/_authenticated/products/new': typeof AuthenticatedProductsNewRoute
+  '/_authenticated/attributes/': typeof AuthenticatedAttributesIndexRoute
+  '/_authenticated/banners/': typeof AuthenticatedBannersIndexRoute
+  '/_authenticated/categories/': typeof AuthenticatedCategoriesIndexRoute
+  '/_authenticated/collections/': typeof AuthenticatedCollectionsIndexRoute
+  '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
+  '/_authenticated/fulfillments/': typeof AuthenticatedFulfillmentsIndexRoute
+  '/_authenticated/inventory/': typeof AuthenticatedInventoryIndexRoute
+  '/_authenticated/navigation/': typeof AuthenticatedNavigationIndexRoute
+  '/_authenticated/orders/': typeof AuthenticatedOrdersIndexRoute
+  '/_authenticated/products/': typeof AuthenticatedProductsIndexRoute
+  '/_authenticated/search-index-jobs/': typeof AuthenticatedSearchIndexJobsIndexRoute
+  '/_authenticated/attributes/$attributeId/edit': typeof AuthenticatedAttributesAttributeIdEditRoute
+  '/_authenticated/banners/$bannerId/edit': typeof AuthenticatedBannersBannerIdEditRoute
+  '/_authenticated/categories/$categoryId/edit': typeof AuthenticatedCategoriesCategoryIdEditRoute
+  '/_authenticated/collections/$collectionId/edit': typeof AuthenticatedCollectionsCollectionIdEditRoute
+  '/_authenticated/customers/$customerId/edit': typeof AuthenticatedCustomersCustomerIdEditRoute
+  '/_authenticated/navigation/$menuId/edit': typeof AuthenticatedNavigationMenuIdEditRoute
+  '/_authenticated/products/$productId/edit': typeof AuthenticatedProductsProductIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard' | '/login'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/dashboard'
+    | '/attributes/$attributeId'
+    | '/attributes/new'
+    | '/banners/$bannerId'
+    | '/banners/new'
+    | '/categories/$categoryId'
+    | '/categories/new'
+    | '/collections/$collectionId'
+    | '/collections/new'
+    | '/customers/$customerId'
+    | '/customers/new'
+    | '/navigation/$menuId'
+    | '/navigation/new'
+    | '/orders/$orderId'
+    | '/products/$productId'
+    | '/products/new'
+    | '/attributes/'
+    | '/banners/'
+    | '/categories/'
+    | '/collections/'
+    | '/customers/'
+    | '/fulfillments/'
+    | '/inventory/'
+    | '/navigation/'
+    | '/orders/'
+    | '/products/'
+    | '/search-index-jobs/'
+    | '/attributes/$attributeId/edit'
+    | '/banners/$bannerId/edit'
+    | '/categories/$categoryId/edit'
+    | '/collections/$collectionId/edit'
+    | '/customers/$customerId/edit'
+    | '/navigation/$menuId/edit'
+    | '/products/$productId/edit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/login'
-  id: '__root__' | '/' | '/dashboard' | '/login'
+  to:
+    | '/'
+    | '/login'
+    | '/dashboard'
+    | '/attributes/$attributeId'
+    | '/attributes/new'
+    | '/banners/$bannerId'
+    | '/banners/new'
+    | '/categories/$categoryId'
+    | '/categories/new'
+    | '/collections/$collectionId'
+    | '/collections/new'
+    | '/customers/$customerId'
+    | '/customers/new'
+    | '/navigation/$menuId'
+    | '/navigation/new'
+    | '/orders/$orderId'
+    | '/products/$productId'
+    | '/products/new'
+    | '/attributes'
+    | '/banners'
+    | '/categories'
+    | '/collections'
+    | '/customers'
+    | '/fulfillments'
+    | '/inventory'
+    | '/navigation'
+    | '/orders'
+    | '/products'
+    | '/search-index-jobs'
+    | '/attributes/$attributeId/edit'
+    | '/banners/$bannerId/edit'
+    | '/categories/$categoryId/edit'
+    | '/collections/$collectionId/edit'
+    | '/customers/$customerId/edit'
+    | '/navigation/$menuId/edit'
+    | '/products/$productId/edit'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/login'
+    | '/_authenticated/dashboard'
+    | '/_authenticated/attributes/$attributeId'
+    | '/_authenticated/attributes/new'
+    | '/_authenticated/banners/$bannerId'
+    | '/_authenticated/banners/new'
+    | '/_authenticated/categories/$categoryId'
+    | '/_authenticated/categories/new'
+    | '/_authenticated/collections/$collectionId'
+    | '/_authenticated/collections/new'
+    | '/_authenticated/customers/$customerId'
+    | '/_authenticated/customers/new'
+    | '/_authenticated/navigation/$menuId'
+    | '/_authenticated/navigation/new'
+    | '/_authenticated/orders/$orderId'
+    | '/_authenticated/products/$productId'
+    | '/_authenticated/products/new'
+    | '/_authenticated/attributes/'
+    | '/_authenticated/banners/'
+    | '/_authenticated/categories/'
+    | '/_authenticated/collections/'
+    | '/_authenticated/customers/'
+    | '/_authenticated/fulfillments/'
+    | '/_authenticated/inventory/'
+    | '/_authenticated/navigation/'
+    | '/_authenticated/orders/'
+    | '/_authenticated/products/'
+    | '/_authenticated/search-index-jobs/'
+    | '/_authenticated/attributes/$attributeId/edit'
+    | '/_authenticated/banners/$bannerId/edit'
+    | '/_authenticated/categories/$categoryId/edit'
+    | '/_authenticated/collections/$collectionId/edit'
+    | '/_authenticated/customers/$customerId/edit'
+    | '/_authenticated/navigation/$menuId/edit'
+    | '/_authenticated/products/$productId/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  DashboardRoute: typeof DashboardRoute
+  AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   LoginRoute: typeof LoginRoute
 }
 
@@ -68,11 +513,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -82,12 +527,427 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/search-index-jobs/': {
+      id: '/_authenticated/search-index-jobs/'
+      path: '/search-index-jobs'
+      fullPath: '/search-index-jobs/'
+      preLoaderRoute: typeof AuthenticatedSearchIndexJobsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/products/': {
+      id: '/_authenticated/products/'
+      path: '/products'
+      fullPath: '/products/'
+      preLoaderRoute: typeof AuthenticatedProductsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/orders/': {
+      id: '/_authenticated/orders/'
+      path: '/orders'
+      fullPath: '/orders/'
+      preLoaderRoute: typeof AuthenticatedOrdersIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/navigation/': {
+      id: '/_authenticated/navigation/'
+      path: '/navigation'
+      fullPath: '/navigation/'
+      preLoaderRoute: typeof AuthenticatedNavigationIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/inventory/': {
+      id: '/_authenticated/inventory/'
+      path: '/inventory'
+      fullPath: '/inventory/'
+      preLoaderRoute: typeof AuthenticatedInventoryIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/fulfillments/': {
+      id: '/_authenticated/fulfillments/'
+      path: '/fulfillments'
+      fullPath: '/fulfillments/'
+      preLoaderRoute: typeof AuthenticatedFulfillmentsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/customers/': {
+      id: '/_authenticated/customers/'
+      path: '/customers'
+      fullPath: '/customers/'
+      preLoaderRoute: typeof AuthenticatedCustomersIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/collections/': {
+      id: '/_authenticated/collections/'
+      path: '/collections'
+      fullPath: '/collections/'
+      preLoaderRoute: typeof AuthenticatedCollectionsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/categories/': {
+      id: '/_authenticated/categories/'
+      path: '/categories'
+      fullPath: '/categories/'
+      preLoaderRoute: typeof AuthenticatedCategoriesIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/banners/': {
+      id: '/_authenticated/banners/'
+      path: '/banners'
+      fullPath: '/banners/'
+      preLoaderRoute: typeof AuthenticatedBannersIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/attributes/': {
+      id: '/_authenticated/attributes/'
+      path: '/attributes'
+      fullPath: '/attributes/'
+      preLoaderRoute: typeof AuthenticatedAttributesIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/products/new': {
+      id: '/_authenticated/products/new'
+      path: '/products/new'
+      fullPath: '/products/new'
+      preLoaderRoute: typeof AuthenticatedProductsNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/products/$productId': {
+      id: '/_authenticated/products/$productId'
+      path: '/products/$productId'
+      fullPath: '/products/$productId'
+      preLoaderRoute: typeof AuthenticatedProductsProductIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/orders/$orderId': {
+      id: '/_authenticated/orders/$orderId'
+      path: '/orders/$orderId'
+      fullPath: '/orders/$orderId'
+      preLoaderRoute: typeof AuthenticatedOrdersOrderIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/navigation/new': {
+      id: '/_authenticated/navigation/new'
+      path: '/navigation/new'
+      fullPath: '/navigation/new'
+      preLoaderRoute: typeof AuthenticatedNavigationNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/navigation/$menuId': {
+      id: '/_authenticated/navigation/$menuId'
+      path: '/navigation/$menuId'
+      fullPath: '/navigation/$menuId'
+      preLoaderRoute: typeof AuthenticatedNavigationMenuIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/customers/new': {
+      id: '/_authenticated/customers/new'
+      path: '/customers/new'
+      fullPath: '/customers/new'
+      preLoaderRoute: typeof AuthenticatedCustomersNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/customers/$customerId': {
+      id: '/_authenticated/customers/$customerId'
+      path: '/customers/$customerId'
+      fullPath: '/customers/$customerId'
+      preLoaderRoute: typeof AuthenticatedCustomersCustomerIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/collections/new': {
+      id: '/_authenticated/collections/new'
+      path: '/collections/new'
+      fullPath: '/collections/new'
+      preLoaderRoute: typeof AuthenticatedCollectionsNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/collections/$collectionId': {
+      id: '/_authenticated/collections/$collectionId'
+      path: '/collections/$collectionId'
+      fullPath: '/collections/$collectionId'
+      preLoaderRoute: typeof AuthenticatedCollectionsCollectionIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/categories/new': {
+      id: '/_authenticated/categories/new'
+      path: '/categories/new'
+      fullPath: '/categories/new'
+      preLoaderRoute: typeof AuthenticatedCategoriesNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/categories/$categoryId': {
+      id: '/_authenticated/categories/$categoryId'
+      path: '/categories/$categoryId'
+      fullPath: '/categories/$categoryId'
+      preLoaderRoute: typeof AuthenticatedCategoriesCategoryIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/banners/new': {
+      id: '/_authenticated/banners/new'
+      path: '/banners/new'
+      fullPath: '/banners/new'
+      preLoaderRoute: typeof AuthenticatedBannersNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/banners/$bannerId': {
+      id: '/_authenticated/banners/$bannerId'
+      path: '/banners/$bannerId'
+      fullPath: '/banners/$bannerId'
+      preLoaderRoute: typeof AuthenticatedBannersBannerIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/attributes/new': {
+      id: '/_authenticated/attributes/new'
+      path: '/attributes/new'
+      fullPath: '/attributes/new'
+      preLoaderRoute: typeof AuthenticatedAttributesNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/attributes/$attributeId': {
+      id: '/_authenticated/attributes/$attributeId'
+      path: '/attributes/$attributeId'
+      fullPath: '/attributes/$attributeId'
+      preLoaderRoute: typeof AuthenticatedAttributesAttributeIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/products/$productId/edit': {
+      id: '/_authenticated/products/$productId/edit'
+      path: '/edit'
+      fullPath: '/products/$productId/edit'
+      preLoaderRoute: typeof AuthenticatedProductsProductIdEditRouteImport
+      parentRoute: typeof AuthenticatedProductsProductIdRoute
+    }
+    '/_authenticated/navigation/$menuId/edit': {
+      id: '/_authenticated/navigation/$menuId/edit'
+      path: '/edit'
+      fullPath: '/navigation/$menuId/edit'
+      preLoaderRoute: typeof AuthenticatedNavigationMenuIdEditRouteImport
+      parentRoute: typeof AuthenticatedNavigationMenuIdRoute
+    }
+    '/_authenticated/customers/$customerId/edit': {
+      id: '/_authenticated/customers/$customerId/edit'
+      path: '/edit'
+      fullPath: '/customers/$customerId/edit'
+      preLoaderRoute: typeof AuthenticatedCustomersCustomerIdEditRouteImport
+      parentRoute: typeof AuthenticatedCustomersCustomerIdRoute
+    }
+    '/_authenticated/collections/$collectionId/edit': {
+      id: '/_authenticated/collections/$collectionId/edit'
+      path: '/edit'
+      fullPath: '/collections/$collectionId/edit'
+      preLoaderRoute: typeof AuthenticatedCollectionsCollectionIdEditRouteImport
+      parentRoute: typeof AuthenticatedCollectionsCollectionIdRoute
+    }
+    '/_authenticated/categories/$categoryId/edit': {
+      id: '/_authenticated/categories/$categoryId/edit'
+      path: '/edit'
+      fullPath: '/categories/$categoryId/edit'
+      preLoaderRoute: typeof AuthenticatedCategoriesCategoryIdEditRouteImport
+      parentRoute: typeof AuthenticatedCategoriesCategoryIdRoute
+    }
+    '/_authenticated/banners/$bannerId/edit': {
+      id: '/_authenticated/banners/$bannerId/edit'
+      path: '/edit'
+      fullPath: '/banners/$bannerId/edit'
+      preLoaderRoute: typeof AuthenticatedBannersBannerIdEditRouteImport
+      parentRoute: typeof AuthenticatedBannersBannerIdRoute
+    }
+    '/_authenticated/attributes/$attributeId/edit': {
+      id: '/_authenticated/attributes/$attributeId/edit'
+      path: '/edit'
+      fullPath: '/attributes/$attributeId/edit'
+      preLoaderRoute: typeof AuthenticatedAttributesAttributeIdEditRouteImport
+      parentRoute: typeof AuthenticatedAttributesAttributeIdRoute
+    }
   }
 }
 
+interface AuthenticatedAttributesAttributeIdRouteChildren {
+  AuthenticatedAttributesAttributeIdEditRoute: typeof AuthenticatedAttributesAttributeIdEditRoute
+}
+
+const AuthenticatedAttributesAttributeIdRouteChildren: AuthenticatedAttributesAttributeIdRouteChildren =
+  {
+    AuthenticatedAttributesAttributeIdEditRoute:
+      AuthenticatedAttributesAttributeIdEditRoute,
+  }
+
+const AuthenticatedAttributesAttributeIdRouteWithChildren =
+  AuthenticatedAttributesAttributeIdRoute._addFileChildren(
+    AuthenticatedAttributesAttributeIdRouteChildren,
+  )
+
+interface AuthenticatedBannersBannerIdRouteChildren {
+  AuthenticatedBannersBannerIdEditRoute: typeof AuthenticatedBannersBannerIdEditRoute
+}
+
+const AuthenticatedBannersBannerIdRouteChildren: AuthenticatedBannersBannerIdRouteChildren =
+  {
+    AuthenticatedBannersBannerIdEditRoute:
+      AuthenticatedBannersBannerIdEditRoute,
+  }
+
+const AuthenticatedBannersBannerIdRouteWithChildren =
+  AuthenticatedBannersBannerIdRoute._addFileChildren(
+    AuthenticatedBannersBannerIdRouteChildren,
+  )
+
+interface AuthenticatedCategoriesCategoryIdRouteChildren {
+  AuthenticatedCategoriesCategoryIdEditRoute: typeof AuthenticatedCategoriesCategoryIdEditRoute
+}
+
+const AuthenticatedCategoriesCategoryIdRouteChildren: AuthenticatedCategoriesCategoryIdRouteChildren =
+  {
+    AuthenticatedCategoriesCategoryIdEditRoute:
+      AuthenticatedCategoriesCategoryIdEditRoute,
+  }
+
+const AuthenticatedCategoriesCategoryIdRouteWithChildren =
+  AuthenticatedCategoriesCategoryIdRoute._addFileChildren(
+    AuthenticatedCategoriesCategoryIdRouteChildren,
+  )
+
+interface AuthenticatedCollectionsCollectionIdRouteChildren {
+  AuthenticatedCollectionsCollectionIdEditRoute: typeof AuthenticatedCollectionsCollectionIdEditRoute
+}
+
+const AuthenticatedCollectionsCollectionIdRouteChildren: AuthenticatedCollectionsCollectionIdRouteChildren =
+  {
+    AuthenticatedCollectionsCollectionIdEditRoute:
+      AuthenticatedCollectionsCollectionIdEditRoute,
+  }
+
+const AuthenticatedCollectionsCollectionIdRouteWithChildren =
+  AuthenticatedCollectionsCollectionIdRoute._addFileChildren(
+    AuthenticatedCollectionsCollectionIdRouteChildren,
+  )
+
+interface AuthenticatedCustomersCustomerIdRouteChildren {
+  AuthenticatedCustomersCustomerIdEditRoute: typeof AuthenticatedCustomersCustomerIdEditRoute
+}
+
+const AuthenticatedCustomersCustomerIdRouteChildren: AuthenticatedCustomersCustomerIdRouteChildren =
+  {
+    AuthenticatedCustomersCustomerIdEditRoute:
+      AuthenticatedCustomersCustomerIdEditRoute,
+  }
+
+const AuthenticatedCustomersCustomerIdRouteWithChildren =
+  AuthenticatedCustomersCustomerIdRoute._addFileChildren(
+    AuthenticatedCustomersCustomerIdRouteChildren,
+  )
+
+interface AuthenticatedNavigationMenuIdRouteChildren {
+  AuthenticatedNavigationMenuIdEditRoute: typeof AuthenticatedNavigationMenuIdEditRoute
+}
+
+const AuthenticatedNavigationMenuIdRouteChildren: AuthenticatedNavigationMenuIdRouteChildren =
+  {
+    AuthenticatedNavigationMenuIdEditRoute:
+      AuthenticatedNavigationMenuIdEditRoute,
+  }
+
+const AuthenticatedNavigationMenuIdRouteWithChildren =
+  AuthenticatedNavigationMenuIdRoute._addFileChildren(
+    AuthenticatedNavigationMenuIdRouteChildren,
+  )
+
+interface AuthenticatedProductsProductIdRouteChildren {
+  AuthenticatedProductsProductIdEditRoute: typeof AuthenticatedProductsProductIdEditRoute
+}
+
+const AuthenticatedProductsProductIdRouteChildren: AuthenticatedProductsProductIdRouteChildren =
+  {
+    AuthenticatedProductsProductIdEditRoute:
+      AuthenticatedProductsProductIdEditRoute,
+  }
+
+const AuthenticatedProductsProductIdRouteWithChildren =
+  AuthenticatedProductsProductIdRoute._addFileChildren(
+    AuthenticatedProductsProductIdRouteChildren,
+  )
+
+interface AuthenticatedRouteChildren {
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedAttributesAttributeIdRoute: typeof AuthenticatedAttributesAttributeIdRouteWithChildren
+  AuthenticatedAttributesNewRoute: typeof AuthenticatedAttributesNewRoute
+  AuthenticatedBannersBannerIdRoute: typeof AuthenticatedBannersBannerIdRouteWithChildren
+  AuthenticatedBannersNewRoute: typeof AuthenticatedBannersNewRoute
+  AuthenticatedCategoriesCategoryIdRoute: typeof AuthenticatedCategoriesCategoryIdRouteWithChildren
+  AuthenticatedCategoriesNewRoute: typeof AuthenticatedCategoriesNewRoute
+  AuthenticatedCollectionsCollectionIdRoute: typeof AuthenticatedCollectionsCollectionIdRouteWithChildren
+  AuthenticatedCollectionsNewRoute: typeof AuthenticatedCollectionsNewRoute
+  AuthenticatedCustomersCustomerIdRoute: typeof AuthenticatedCustomersCustomerIdRouteWithChildren
+  AuthenticatedCustomersNewRoute: typeof AuthenticatedCustomersNewRoute
+  AuthenticatedNavigationMenuIdRoute: typeof AuthenticatedNavigationMenuIdRouteWithChildren
+  AuthenticatedNavigationNewRoute: typeof AuthenticatedNavigationNewRoute
+  AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
+  AuthenticatedProductsProductIdRoute: typeof AuthenticatedProductsProductIdRouteWithChildren
+  AuthenticatedProductsNewRoute: typeof AuthenticatedProductsNewRoute
+  AuthenticatedAttributesIndexRoute: typeof AuthenticatedAttributesIndexRoute
+  AuthenticatedBannersIndexRoute: typeof AuthenticatedBannersIndexRoute
+  AuthenticatedCategoriesIndexRoute: typeof AuthenticatedCategoriesIndexRoute
+  AuthenticatedCollectionsIndexRoute: typeof AuthenticatedCollectionsIndexRoute
+  AuthenticatedCustomersIndexRoute: typeof AuthenticatedCustomersIndexRoute
+  AuthenticatedFulfillmentsIndexRoute: typeof AuthenticatedFulfillmentsIndexRoute
+  AuthenticatedInventoryIndexRoute: typeof AuthenticatedInventoryIndexRoute
+  AuthenticatedNavigationIndexRoute: typeof AuthenticatedNavigationIndexRoute
+  AuthenticatedOrdersIndexRoute: typeof AuthenticatedOrdersIndexRoute
+  AuthenticatedProductsIndexRoute: typeof AuthenticatedProductsIndexRoute
+  AuthenticatedSearchIndexJobsIndexRoute: typeof AuthenticatedSearchIndexJobsIndexRoute
+}
+
+const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedAttributesAttributeIdRoute:
+    AuthenticatedAttributesAttributeIdRouteWithChildren,
+  AuthenticatedAttributesNewRoute: AuthenticatedAttributesNewRoute,
+  AuthenticatedBannersBannerIdRoute:
+    AuthenticatedBannersBannerIdRouteWithChildren,
+  AuthenticatedBannersNewRoute: AuthenticatedBannersNewRoute,
+  AuthenticatedCategoriesCategoryIdRoute:
+    AuthenticatedCategoriesCategoryIdRouteWithChildren,
+  AuthenticatedCategoriesNewRoute: AuthenticatedCategoriesNewRoute,
+  AuthenticatedCollectionsCollectionIdRoute:
+    AuthenticatedCollectionsCollectionIdRouteWithChildren,
+  AuthenticatedCollectionsNewRoute: AuthenticatedCollectionsNewRoute,
+  AuthenticatedCustomersCustomerIdRoute:
+    AuthenticatedCustomersCustomerIdRouteWithChildren,
+  AuthenticatedCustomersNewRoute: AuthenticatedCustomersNewRoute,
+  AuthenticatedNavigationMenuIdRoute:
+    AuthenticatedNavigationMenuIdRouteWithChildren,
+  AuthenticatedNavigationNewRoute: AuthenticatedNavigationNewRoute,
+  AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
+  AuthenticatedProductsProductIdRoute:
+    AuthenticatedProductsProductIdRouteWithChildren,
+  AuthenticatedProductsNewRoute: AuthenticatedProductsNewRoute,
+  AuthenticatedAttributesIndexRoute: AuthenticatedAttributesIndexRoute,
+  AuthenticatedBannersIndexRoute: AuthenticatedBannersIndexRoute,
+  AuthenticatedCategoriesIndexRoute: AuthenticatedCategoriesIndexRoute,
+  AuthenticatedCollectionsIndexRoute: AuthenticatedCollectionsIndexRoute,
+  AuthenticatedCustomersIndexRoute: AuthenticatedCustomersIndexRoute,
+  AuthenticatedFulfillmentsIndexRoute: AuthenticatedFulfillmentsIndexRoute,
+  AuthenticatedInventoryIndexRoute: AuthenticatedInventoryIndexRoute,
+  AuthenticatedNavigationIndexRoute: AuthenticatedNavigationIndexRoute,
+  AuthenticatedOrdersIndexRoute: AuthenticatedOrdersIndexRoute,
+  AuthenticatedProductsIndexRoute: AuthenticatedProductsIndexRoute,
+  AuthenticatedSearchIndexJobsIndexRoute:
+    AuthenticatedSearchIndexJobsIndexRoute,
+}
+
+const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
+  AuthenticatedRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  DashboardRoute: DashboardRoute,
+  AuthenticatedRoute: AuthenticatedRouteWithChildren,
   LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
