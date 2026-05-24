@@ -90,6 +90,25 @@ categoryRoutes.openapi(
 
 categoryRoutes.openapi(
   createRoute({
+    method: "get",
+    path: "/admin/categories/{idOrSlug}",
+    request: { params: idOrSlugParamsSchema },
+    responses: {
+      200: {
+        content: jsonContent(dataResponseSchema),
+        description: "Get an admin category",
+      },
+    },
+  }),
+  async (c) => {
+    const category = await getCategoryByIdOrSlug(c.req.valid("param").idOrSlug);
+
+    return c.json({ data: mapCategory(category) }, 200);
+  },
+);
+
+categoryRoutes.openapi(
+  createRoute({
     method: "post",
     path: "/admin/categories",
     middleware: jsonValidator(upsertCategorySchema),

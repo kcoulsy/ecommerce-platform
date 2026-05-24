@@ -1,17 +1,38 @@
 import { db } from "@ecommerce-platform/db";
-import { productMedia, products } from "@ecommerce-platform/db/schema";
+import {
+  productMedia,
+  productTypes,
+  products,
+  variantAttributeOverrides,
+  variantAttributeValues,
+  variantInventory,
+  variants,
+} from "@ecommerce-platform/db/schema";
 import { getProductByIdOrSlug } from "../queries/get-product-by-id-or-slug";
+import { conflict, notFound } from "../../../lib/api-error";
 import type { createProductSchema } from "../routes/schemas";
 import { replaceProductAssignments } from "./assignments";
-import { createId, createSearchJob, ensureProductSlugAvailable } from "./helpers";
+import {
+  createId,
+  createSearchJob,
+  ensureProductSlugAvailable,
+  ensureVariantSkuAvailable,
+  signatureFor,
+} from "./helpers";
+import { validateAttributeValues, type ValidatedAttributeValue } from "./attribute-values";
+import { eq } from "drizzle-orm";
 import type { z } from "zod";
 
 type CreateProductInput = z.infer<typeof createProductSchema>;
+type ProductVariantInput = NonNullable<CreateProductInput["variants"]>[number];
 
 export async function createProduct(input: CreateProductInput) {
   await ensureProductSlugAvailable(input.slug);
+  await assertProductType(input.productTypeId);
 
   const productId = createId("prod");
+  const variantInputs = normalizeProductVariants(input);
+  const preparedVariants = await prepareVariants(variantInputs);
 
   await db.transaction(async (tx) => {
     await tx.insert(products).values({
@@ -19,6 +40,10 @@ export async function createProduct(input: CreateProductInput) {
       name: input.name,
       slug: input.slug,
       description: input.description,
+      productTypeId: input.productTypeId,
+      kind: input.kind,
+      requiresShipping: input.requiresShipping,
+      trackInventory: input.trackInventory,
       status: input.status,
       seoTitle: input.seoTitle,
       seoDescription: input.seoDescription,
@@ -37,6 +62,58 @@ export async function createProduct(input: CreateProductInput) {
     }
 
     await replaceProductAssignments(tx, productId, input);
+
+    for (const prepared of preparedVariants) {
+      const variantId = createId("var");
+      await tx.insert(variants).values({
+        id: variantId,
+        productId,
+        sku: prepared.input.sku,
+        price: prepared.input.price,
+        compareAtPrice: prepared.input.compareAtPrice,
+        currency: prepared.input.currency,
+        inventoryPolicy: prepared.input.inventoryPolicy,
+        weightGrams: prepared.input.weightGrams,
+        dimensions: prepared.input.dimensions,
+        mediaUrl: prepared.input.mediaUrl,
+        active: prepared.input.active,
+        isDefault: prepared.input.isDefault,
+        attributeSignature: prepared.signature,
+      });
+
+      await tx.insert(variantInventory).values({
+        variantId,
+        quantityOnHand: prepared.input.inventory.quantityOnHand,
+        quantityReserved: prepared.input.inventory.quantityReserved,
+        inventoryPolicy: prepared.input.inventory.inventoryPolicy,
+        lowStockThreshold: prepared.input.inventory.lowStockThreshold,
+      });
+
+      if (prepared.input.attributes.length > 0) {
+        await tx.insert(variantAttributeValues).values(
+          prepared.input.attributes.map((attribute) => ({
+            variantId,
+            attributeId: attribute.attributeId,
+            optionId: attribute.optionId,
+          })),
+        );
+      }
+
+      if (prepared.overrides.length > 0) {
+        await tx.insert(variantAttributeOverrides).values(
+          prepared.overrides.map((value, sortOrder) => ({
+            id: createId("vao"),
+            variantId,
+            attributeId: value.attributeId,
+            textValue: value.textValue,
+            numberValue: value.numberValue,
+            booleanValue: value.booleanValue,
+            optionId: value.optionId,
+            sortOrder: value.sortOrder ?? sortOrder,
+          })),
+        );
+      }
+    }
   });
 
   await createSearchJob({
@@ -45,4 +122,93 @@ export async function createProduct(input: CreateProductInput) {
   });
 
   return getProductByIdOrSlug(productId);
+}
+
+async function assertProductType(productTypeId: string | null | undefined) {
+  if (!productTypeId) {
+    return;
+  }
+
+  const [productType] = await db
+    .select({ id: productTypes.id })
+    .from(productTypes)
+    .where(eq(productTypes.id, productTypeId))
+    .limit(1);
+
+  if (!productType) {
+    throw notFound("PRODUCT_TYPE_NOT_FOUND", "Product type not found");
+  }
+}
+
+function normalizeProductVariants(input: CreateProductInput): ProductVariantInput[] {
+  if (input.variants && input.variants.length > 0) {
+    return ensureDefaultVariant(input.variants);
+  }
+
+  return [
+    {
+      sku: defaultSku(input.slug),
+      price: 0,
+      compareAtPrice: undefined,
+      currency: "USD",
+      inventoryPolicy: "deny_when_out_of_stock",
+      weightGrams: undefined,
+      dimensions: undefined,
+      mediaUrl: undefined,
+      active: true,
+      isDefault: true,
+      attributeOverrides: [],
+      attributes: [],
+      inventory: {
+        quantityOnHand: 0,
+        quantityReserved: 0,
+        inventoryPolicy: "deny_when_out_of_stock",
+        lowStockThreshold: 0,
+      },
+    },
+  ];
+}
+
+function ensureDefaultVariant(variantInputs: ProductVariantInput[]) {
+  const defaultIndex = variantInputs.findIndex((variant) => variant.attributes.length === 0);
+
+  return variantInputs.map((variant, index) => ({
+    ...variant,
+    isDefault: variant.isDefault || index === defaultIndex,
+  }));
+}
+
+async function prepareVariants(variantInputs: ProductVariantInput[]) {
+  const signatures = new Set<string>();
+  const skus = new Set<string>();
+
+  return Promise.all(
+    variantInputs.map(async (input) => {
+      if (skus.has(input.sku)) {
+        throw conflict("VARIANT_SKU_CONFLICT", "Variant SKU already exists");
+      }
+      skus.add(input.sku);
+      await ensureVariantSkuAvailable(input.sku);
+      const signature = signatureFor(input.attributes);
+
+      if (signatures.has(signature)) {
+        throw conflict("VARIANT_ATTRIBUTES_CONFLICT", "Variant attribute combination already exists");
+      }
+      signatures.add(signature);
+
+      const overrides = (await validateAttributeValues(input.attributeOverrides, { sparse: true })).filter(
+        (value): value is ValidatedAttributeValue => value !== null,
+      );
+
+      return { input, signature, overrides };
+    }),
+  );
+}
+
+function defaultSku(slug: string) {
+  return slug
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 120);
 }

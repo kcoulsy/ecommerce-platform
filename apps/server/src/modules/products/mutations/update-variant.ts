@@ -1,15 +1,17 @@
 import { db } from "@ecommerce-platform/db";
-import { variantAttributeValues, variants } from "@ecommerce-platform/db/schema";
+import { variantAttributeOverrides, variantAttributeValues, variants } from "@ecommerce-platform/db/schema";
 import { eq } from "drizzle-orm";
 import { notFound } from "../../../lib/api-error";
 import { getProductByIdOrSlug } from "../queries/get-product-by-id-or-slug";
 import type { updateVariantSchema } from "../routes/schemas";
 import {
   createSearchJob,
+  createId,
   ensureVariantSignatureAvailable,
   ensureVariantSkuAvailable,
   signatureFor,
 } from "./helpers";
+import { validateAttributeValues, type ValidatedAttributeValue } from "./attribute-values";
 import type { z } from "zod";
 
 type UpdateVariantInput = z.infer<typeof updateVariantSchema>;
@@ -31,6 +33,12 @@ export async function updateVariant(variantId: string, input: UpdateVariantInput
     await ensureVariantSignatureAvailable(existing.productId, signature, variantId);
   }
 
+  const overrideValues = input.attributeOverrides
+    ? (await validateAttributeValues(input.attributeOverrides, { sparse: true })).filter(
+        (value): value is ValidatedAttributeValue => value !== null,
+      )
+    : undefined;
+
   await db.transaction(async (tx) => {
     await tx
       .update(variants)
@@ -44,6 +52,7 @@ export async function updateVariant(variantId: string, input: UpdateVariantInput
         dimensions: input.dimensions,
         mediaUrl: input.mediaUrl,
         active: input.active,
+        isDefault: input.isDefault,
         attributeSignature: signature,
       })
       .where(eq(variants.id, variantId));
@@ -52,13 +61,36 @@ export async function updateVariant(variantId: string, input: UpdateVariantInput
       await tx
         .delete(variantAttributeValues)
         .where(eq(variantAttributeValues.variantId, variantId));
-      await tx.insert(variantAttributeValues).values(
-        input.attributes.map((attribute) => ({
-          variantId,
-          attributeId: attribute.attributeId,
-          optionId: attribute.optionId,
-        })),
-      );
+      if (input.attributes.length > 0) {
+        await tx.insert(variantAttributeValues).values(
+          input.attributes.map((attribute) => ({
+            variantId,
+            attributeId: attribute.attributeId,
+            optionId: attribute.optionId,
+          })),
+        );
+      }
+    }
+
+    if (overrideValues) {
+      await tx
+        .delete(variantAttributeOverrides)
+        .where(eq(variantAttributeOverrides.variantId, variantId));
+
+      if (overrideValues.length > 0) {
+        await tx.insert(variantAttributeOverrides).values(
+          overrideValues.map((value, sortOrder) => ({
+            id: createId("vao"),
+            variantId,
+            attributeId: value.attributeId,
+            textValue: value.textValue,
+            numberValue: value.numberValue,
+            booleanValue: value.booleanValue,
+            optionId: value.optionId,
+            sortOrder: value.sortOrder ?? sortOrder,
+          })),
+        );
+      }
     }
   });
 

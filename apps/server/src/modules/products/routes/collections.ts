@@ -90,6 +90,25 @@ collectionRoutes.openapi(
 
 collectionRoutes.openapi(
   createRoute({
+    method: "get",
+    path: "/admin/collections/{idOrSlug}",
+    request: { params: idOrSlugParamsSchema },
+    responses: {
+      200: {
+        content: jsonContent(dataResponseSchema),
+        description: "Get an admin collection",
+      },
+    },
+  }),
+  async (c) => {
+    const collection = await getCollectionByIdOrSlug(c.req.valid("param").idOrSlug);
+
+    return c.json({ data: mapCollection(collection) }, 200);
+  },
+);
+
+collectionRoutes.openapi(
+  createRoute({
     method: "post",
     path: "/admin/collections",
     middleware: jsonValidator(upsertCollectionSchema),

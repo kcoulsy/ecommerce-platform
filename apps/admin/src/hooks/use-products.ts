@@ -12,7 +12,13 @@ async function errorMessage(res: Response, fallback: string) {
   }
 }
 
-export function useProductsQuery(filters?: { status?: string }) {
+export function useProductsQuery(filters?: {
+  status?: string;
+  kind?: string;
+  productType?: string;
+  stock?: string;
+  q?: string;
+}) {
   return useInfiniteQuery({
     queryKey: ["admin", "products", filters],
     queryFn: async ({ pageParam }) => {
@@ -20,6 +26,10 @@ export function useProductsQuery(filters?: { status?: string }) {
       url.searchParams.set("limit", "24");
       if (pageParam) url.searchParams.set("cursor", pageParam);
       if (filters?.status) url.searchParams.set("status", filters.status);
+      if (filters?.kind) url.searchParams.set("kind", filters.kind);
+      if (filters?.productType) url.searchParams.set("productType", filters.productType);
+      if (filters?.stock) url.searchParams.set("stock", filters.stock);
+      if (filters?.q) url.searchParams.set("q", filters.q);
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error(`Failed to fetch products: ${res.status}`);
       return res.json() as Promise<{ data: any[]; pageInfo: { nextCursor: string | null; hasNextPage: boolean } }>;

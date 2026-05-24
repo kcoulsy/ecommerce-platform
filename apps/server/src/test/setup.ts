@@ -100,11 +100,14 @@ async function clearDatabase() {
   await db.delete(schema.inventoryReservations);
   await db.delete(schema.customerAddresses);
   await db.delete(schema.customers);
+  await db.delete(schema.variantAttributeOverrides);
   await db.delete(schema.variantAttributeValues);
   await db.delete(schema.variantInventory);
   await db.delete(schema.variants);
   await db.delete(schema.productMedia);
+  await db.delete(schema.productAttributeValues);
   await db.delete(schema.productAttributes);
+  await db.delete(schema.productTypeAttributes);
   await db.delete(schema.productCategories);
   await db.delete(schema.productCollections);
   await db.delete(schema.searchIndexJobs);
@@ -114,6 +117,7 @@ async function clearDatabase() {
   await db.delete(schema.products);
   await db.delete(schema.attributeOptions);
   await db.delete(schema.attributes);
+  await db.delete(schema.productTypes);
   await db.delete(schema.categories);
   await db.delete(schema.collections);
   await db.delete(schema.session);

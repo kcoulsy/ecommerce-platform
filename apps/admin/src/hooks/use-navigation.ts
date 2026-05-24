@@ -3,6 +3,15 @@ import { env } from "@ecommerce-platform/env/web";
 
 const baseURL = env.VITE_SERVER_URL;
 
+async function errorMessage(res: Response, fallback: string) {
+  try {
+    const body = (await res.json()) as { error?: { message?: string } };
+    return body.error?.message ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export function useNavigationMenusQuery() {
   return useQuery({
     queryKey: ["admin", "navigation"],
@@ -36,7 +45,9 @@ export function useCreateNavigationMenuMutation() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error(`Failed to create navigation menu: ${res.status}`);
+      if (!res.ok) {
+        throw new Error(await errorMessage(res, `Failed to create navigation menu: ${res.status}`));
+      }
       return res.json();
     },
     onSuccess: () => {
@@ -55,7 +66,9 @@ export function useUpdateNavigationMenuMutation() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error(`Failed to update navigation menu: ${res.status}`);
+      if (!res.ok) {
+        throw new Error(await errorMessage(res, `Failed to update navigation menu: ${res.status}`));
+      }
       return res.json();
     },
     onSuccess: (_, variables) => {
@@ -75,7 +88,9 @@ export function useUpdateNavigationStructureMutation() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error(`Failed to update navigation structure: ${res.status}`);
+      if (!res.ok) {
+        throw new Error(await errorMessage(res, `Failed to update navigation structure: ${res.status}`));
+      }
       return res.json();
     },
     onSuccess: (_, variables) => {

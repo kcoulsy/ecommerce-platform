@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { app, resetTestDatabase } from "../../../test/setup";
-import { json, jsonRequest } from "../../../test/http";
+import { adminHeaders, json, jsonRequest } from "../../../test/http";
 import { createCategory } from "./test-helpers";
 
 beforeEach(resetTestDatabase);
@@ -17,6 +17,14 @@ describe("category routes", () => {
     expect(detail.status).toBe(200);
     expect(await json(detail)).toMatchObject({ data: { id: category.data.id, slug: "shirts" } });
 
+    const adminDetail = await app.request(`/v1/admin/categories/${category.data.id}`, {
+      headers: adminHeaders,
+    });
+    expect(adminDetail.status).toBe(200);
+    expect(await json(adminDetail)).toMatchObject({
+      data: { id: category.data.id, slug: "shirts" },
+    });
+
     const update = await jsonRequest("PATCH", `/v1/admin/categories/${category.data.id}`, {
       name: "Tees",
       slug: "tees",
@@ -27,6 +35,14 @@ describe("category routes", () => {
 
     const hidden = await app.request("/v1/categories/tees");
     expect(hidden.status).toBe(404);
+
+    const inactiveAdminDetail = await app.request(`/v1/admin/categories/${category.data.id}`, {
+      headers: adminHeaders,
+    });
+    expect(inactiveAdminDetail.status).toBe(200);
+    expect(await json(inactiveAdminDetail)).toMatchObject({
+      data: { id: category.data.id, slug: "tees", active: false },
+    });
   });
 
   test("validates category payloads and reports slug conflicts", async () => {

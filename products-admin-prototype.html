@@ -1,0 +1,799 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Products Admin Prototype</title>
+  <style>
+    :root {
+      --bg:      oklch(99% 0.002 240);
+      --surface: oklch(100% 0 0);
+      --fg:      oklch(18% 0.012 250);
+      --muted:   oklch(54% 0.012 250);
+      --border:  oklch(92% 0.005 250);
+      --accent:  oklch(58% 0.18 255);
+
+      --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+      --font-body:    -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+      --success: oklch(55% 0.16 145);
+      --warning: oklch(72% 0.14 78);
+      --danger: oklch(58% 0.2 28);
+      --ink-soft: oklch(32% 0.012 250);
+      --panel: oklch(97.5% 0.003 250);
+      --focus: color-mix(in oklch, var(--accent) 70%, white);
+    }
+
+    * { box-sizing: border-box; }
+    html { background: var(--bg); color: var(--fg); font-family: var(--font-body); }
+    body { margin: 0; min-height: 100vh; font-size: 14px; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    a { color: inherit; }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      border-right: 1px solid var(--border);
+      background: color-mix(in oklch, var(--surface) 88%, var(--bg));
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--fg);
+      border-radius: 8px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+    }
+
+    .brand strong { display: block; font-size: 14px; letter-spacing: -0.02em; }
+    .brand span { color: var(--muted); font-size: 12px; }
+
+    .nav-group { display: grid; gap: 4px; }
+    .nav-label {
+      margin: 12px 8px 4px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .nav-item {
+      border: 0;
+      background: transparent;
+      color: var(--ink-soft);
+      width: 100%;
+      display: grid;
+      grid-template-columns: 18px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      min-height: 36px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      text-align: left;
+    }
+
+    .nav-item[aria-current="page"], .nav-item:hover {
+      background: var(--panel);
+      color: var(--fg);
+    }
+
+    .nav-item[aria-current="page"] .nav-dot { background: var(--accent); }
+    .nav-dot {
+      width: 8px;
+      height: 8px;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      justify-self: center;
+    }
+
+    .nav-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: var(--surface);
+    }
+    .sidebar-footer b { display: block; font-size: 12px; margin-bottom: 4px; }
+    .sidebar-footer span { display: block; color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+    .main { min-width: 0; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in oklch, var(--surface) 82%, transparent);
+      backdrop-filter: blur(16px);
+      padding: 0 28px;
+    }
+
+    .crumbs { color: var(--muted); font-size: 13px; }
+    .crumbs strong { color: var(--fg); font-weight: 600; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+
+    .btn {
+      min-height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .btn:hover { background: var(--panel); }
+    .btn.primary { background: var(--fg); color: var(--surface); border-color: var(--fg); }
+    .btn.primary:hover { background: color-mix(in oklch, var(--fg) 88%, var(--accent)); }
+    .btn.accent { background: var(--accent); border-color: var(--accent); color: white; }
+    .btn.ghost { border-color: transparent; background: transparent; }
+    .btn.small { min-height: 30px; padding: 0 9px; font-size: 12px; }
+
+    .content { padding: 28px; display: grid; gap: 18px; }
+
+    .page-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 20px;
+      align-items: end;
+    }
+    .eyebrow { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -0.025em; text-wrap: pretty; }
+    h1 { font-size: clamp(30px, 3.2vw, 46px); line-height: 1.02; max-width: 880px; }
+    h2 { font-size: 22px; line-height: 1.16; }
+    h3 { font-size: 15px; line-height: 1.25; }
+    p { margin: 0; }
+    .subhead { color: var(--muted); margin-top: 10px; max-width: 760px; line-height: 1.55; }
+
+    .view-tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 12px 10px;
+      border-bottom: 2px solid transparent;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .tab[aria-selected="true"] { color: var(--fg); border-color: var(--accent); }
+
+    .screen { display: none; }
+    .screen.active { display: grid; gap: 18px; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .metric {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+    }
+    .metric span { color: var(--muted); font-size: 12px; }
+    .metric strong { font-size: 24px; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+    .metric small { color: var(--muted); font-size: 12px; }
+
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .panel-head {
+      min-height: 58px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .panel-head p { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .panel-body { padding: 16px; }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(240px, 1fr) repeat(4, auto);
+      gap: 8px;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .field, .select-field {
+      min-height: 36px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 8px;
+      color: var(--fg);
+      padding: 0 10px;
+    }
+    .field::placeholder { color: color-mix(in oklch, var(--muted) 68%, white); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 1060px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 11px 12px; text-align: left; vertical-align: middle; }
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: var(--panel);
+    }
+    td { font-size: 13px; }
+    tbody tr:hover { background: color-mix(in oklch, var(--panel) 72%, white); }
+    .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; white-space: nowrap; }
+    .product-cell { display: flex; align-items: center; gap: 10px; min-width: 250px; }
+    .thumb {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, oklch(94% 0.01 250), oklch(99% 0 0));
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .product-cell strong { display: block; font-size: 13px; }
+    .product-cell span { color: var(--muted); display: block; margin-top: 2px; font-size: 12px; }
+    .check { width: 16px; height: 16px; accent-color: var(--accent); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 24px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 650;
+      white-space: nowrap;
+      background: var(--surface);
+    }
+    .pill::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--muted); }
+    .pill.active::before, .pill.good::before { background: var(--success); }
+    .pill.warn::before { background: var(--warning); }
+    .pill.danger::before { background: var(--danger); }
+    .pill.neutral::before { background: var(--muted); }
+    .pill.accent::before { background: var(--accent); }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.75fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .detail-hero {
+      display: grid;
+      grid-template-columns: 152px minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+    .hero-media {
+      min-height: 152px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background:
+        linear-gradient(135deg, color-mix(in oklch, var(--accent) 8%, white), transparent),
+        repeating-linear-gradient(45deg, var(--panel) 0 8px, white 8px 16px);
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .detail-meta { display: grid; gap: 12px; }
+    .meta-row {
+      display: grid;
+      grid-template-columns: 160px minmax(0, 1fr);
+      gap: 16px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .meta-row span:first-child { color: var(--muted); }
+
+    .inspector { display: grid; gap: 10px; }
+    .callout {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+    }
+    .callout strong { font-size: 13px; }
+    .callout p { color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .progress {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+    .progress > span { display: block; height: 100%; background: var(--accent); width: var(--value); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 14px;
+      align-items: start;
+    }
+    .section-grid { display: grid; gap: 14px; }
+    .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    label { display: grid; gap: 6px; color: var(--ink-soft); font-size: 12px; font-weight: 650; }
+    textarea.field { min-height: 118px; padding: 10px; resize: vertical; line-height: 1.45; }
+    .help { color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+    .switch-row span { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; }
+    .switch { width: 38px; height: 22px; border-radius: 999px; background: var(--fg); position: relative; flex: 0 0 auto; }
+    .switch::after { content: ""; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: white; }
+
+    .stack-list { display: grid; gap: 8px; }
+    .stack-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      background: var(--surface);
+    }
+    .stack-item span { color: var(--muted); display: block; margin-top: 3px; font-size: 12px; }
+
+    .variant-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 14px;
+      align-items: start;
+    }
+    .matrix {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      border-left: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .matrix div {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 12px;
+      min-height: 74px;
+      background: var(--surface);
+    }
+    .matrix b { display: block; font-size: 12px; margin-bottom: 6px; }
+    .matrix span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+    .drawer {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .drawer .panel-head { background: var(--panel); }
+    .token-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .token {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 12px;
+      background: var(--surface);
+    }
+
+    .mobile-menu { display: none; }
+
+    @media (max-width: 1180px) {
+      .app-shell { grid-template-columns: 220px minmax(0, 1fr); }
+      .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toolbar { grid-template-columns: minmax(220px, 1fr) repeat(2, auto); }
+      .toolbar .hide-mid { display: none; }
+      .split, .form-grid, .variant-layout { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 820px) {
+      .app-shell { display: block; }
+      .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+      .nav-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sidebar-footer { display: none; }
+      .topbar { padding: 0 16px; }
+      .content { padding: 18px 14px; }
+      .page-head { grid-template-columns: 1fr; align-items: start; }
+      .metric-grid, .form-row, .detail-hero, .matrix { grid-template-columns: 1fr; }
+      .toolbar { grid-template-columns: 1fr; }
+      .toolbar .hide-mid { display: block; }
+      .top-actions .hide-small { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Admin navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">A</div>
+        <div><strong>Atlas Commerce</strong><span>Internal admin</span></div>
+      </div>
+      <nav>
+        <div class="nav-label">Catalog</div>
+        <div class="nav-group">
+          <button class="nav-item" aria-current="page"><span class="nav-dot"></span><span>Products</span><span class="nav-count">428</span></button>
+          <button class="nav-item"><span class="nav-dot"></span><span>Collections</span><span class="nav-count">18</span></button>
+          <button class="nav-item"><span class="nav-dot"></span><span>Categories</span><span class="nav-count">34</span></button>
+          <button class="nav-item"><span class="nav-dot"></span><span>Attributes</span><span class="nav-count">29</span></button>
+        </div>
+        <div class="nav-label">Operations</div>
+        <div class="nav-group">
+          <button class="nav-item"><span class="nav-dot"></span><span>Orders</span><span class="nav-count">126</span></button>
+          <button class="nav-item"><span class="nav-dot"></span><span>Inventory</span><span class="nav-count">14</span></button>
+          <button class="nav-item"><span class="nav-dot"></span><span>Fulfillment</span><span class="nav-count">9</span></button>
+          <button class="nav-item"><span class="nav-dot"></span><span>Search jobs</span><span class="nav-count">2</span></button>
+        </div>
+        <div class="nav-label">Customer</div>
+        <div class="nav-group">
+          <button class="nav-item"><span class="nav-dot"></span><span>Customers</span><span class="nav-count">8.4k</span></button>
+          <button class="nav-item"><span class="nav-dot"></span><span>Promotions</span><span class="nav-count">11</span></button>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <b>Catalog readiness</b>
+        <span>12 products need review before the spring merchandising window closes Friday.</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="crumbs">Catalog / <strong>Products</strong></div>
+        <div class="top-actions">
+          <button class="btn hide-small">Import CSV</button>
+          <button class="btn hide-small">Export</button>
+          <button class="btn primary">New product</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="page-head" aria-labelledby="page-title">
+          <div>
+            <div class="eyebrow">Products first admin redesign</div>
+            <h1 id="page-title">A catalog workspace built for daily merchandising operations.</h1>
+            <p class="subhead">High-density product management with clear status, fast filtering, safe editing, variant control, and accessible review cues for internal ecommerce teams.</p>
+          </div>
+          <div class="top-actions">
+            <button class="btn">Bulk actions</button>
+            <button class="btn primary">Publish selected</button>
+          </div>
+        </section>
+
+        <div class="view-tabs" role="tablist" aria-label="Product admin screens">
+          <button class="tab" id="tab-catalog" role="tab" aria-selected="true" aria-controls="catalog-screen" data-screen="catalog-screen">Catalog table</button>
+          <button class="tab" id="tab-detail" role="tab" aria-selected="false" aria-controls="detail-screen" data-screen="detail-screen" tabindex="-1">Product detail</button>
+          <button class="tab" id="tab-edit" role="tab" aria-selected="false" aria-controls="edit-screen" data-screen="edit-screen" tabindex="-1">Create / edit</button>
+          <button class="tab" id="tab-variants" role="tab" aria-selected="false" aria-controls="variants-screen" data-screen="variants-screen" tabindex="-1">Variants + attributes</button>
+        </div>
+
+        <section class="screen active" id="catalog-screen" role="tabpanel" aria-labelledby="tab-catalog">
+          <div class="metric-grid" aria-label="Catalog summary">
+            <div class="metric"><span>Active products</span><strong>386</strong><small>+24 since last import</small></div>
+            <div class="metric"><span>Drafts awaiting review</span><strong>18</strong><small>7 missing media or SEO</small></div>
+            <div class="metric"><span>Low-stock variants</span><strong>42</strong><small>11 below reorder threshold</small></div>
+            <div class="metric"><span>Catalog value</span><strong>$284k</strong><small>Available stock at retail</small></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div><h2>Product catalog</h2><p>Search, filter, select, and review product health from one table.</p></div>
+              <button class="btn small">Save view</button>
+            </div>
+            <div class="toolbar" aria-label="Catalog filters">
+              <input class="field" aria-label="Search products" placeholder="Search by name, SKU, slug, or attribute" value="linen">
+              <select class="select-field" aria-label="Status filter"><option>Status: active + draft</option></select>
+              <select class="select-field" aria-label="Stock filter"><option>Stock: all</option></select>
+              <select class="select-field hide-mid" aria-label="Type filter"><option>Type: apparel</option></select>
+              <button class="btn hide-mid">More filters</button>
+            </div>
+            <div class="table-wrap">
+              <table aria-label="Products table">
+                <thead>
+                  <tr>
+                    <th><input class="check" type="checkbox" aria-label="Select all products"></th>
+                    <th>Product</th>
+                    <th>Status</th>
+                    <th>Type</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Variants</th>
+                    <th>Health</th>
+                    <th>Updated</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><input class="check" type="checkbox" aria-label="Select Linen Work Jacket"></td>
+                    <td><div class="product-cell"><div class="thumb">LW</div><div><strong>Linen Work Jacket</strong><span>linen-work-jacket · SKU LWJ-042</span></div></div></td>
+                    <td><span class="pill active">Active</span></td>
+                    <td>Outerwear</td>
+                    <td class="num">$148.00</td>
+                    <td><span class="pill warn">Low · 8 left</span></td>
+                    <td class="num">12</td>
+                    <td><span class="pill warn">Needs alt text</span></td>
+                    <td class="num">Today 09:42</td>
+                    <td><button class="btn small" data-jump="detail-screen">Review</button></td>
+                  </tr>
+                  <tr>
+                    <td><input class="check" type="checkbox" aria-label="Select Everyday Cotton Tee"></td>
+                    <td><div class="product-cell"><div class="thumb">CT</div><div><strong>Everyday Cotton Tee</strong><span>everyday-cotton-tee · SKU ECT-101</span></div></div></td>
+                    <td><span class="pill active">Active</span></td>
+                    <td>Essentials</td>
+                    <td class="num">$36.00</td>
+                    <td><span class="pill good">384 in stock</span></td>
+                    <td class="num">24</td>
+                    <td><span class="pill good">Ready</span></td>
+                    <td class="num">Yesterday</td>
+                    <td><button class="btn small">Open</button></td>
+                  </tr>
+                  <tr>
+                    <td><input class="check" type="checkbox" aria-label="Select Ceramic Pour Over Set"></td>
+                    <td><div class="product-cell"><div class="thumb">CP</div><div><strong>Ceramic Pour Over Set</strong><span>ceramic-pour-over-set · SKU CPO-227</span></div></div></td>
+                    <td><span class="pill neutral">Draft</span></td>
+                    <td>Home goods</td>
+                    <td class="num">$72.00</td>
+                    <td><span class="pill good">54 in stock</span></td>
+                    <td class="num">3</td>
+                    <td><span class="pill danger">No images</span></td>
+                    <td class="num">May 22</td>
+                    <td><button class="btn small" data-jump="edit-screen">Edit</button></td>
+                  </tr>
+                  <tr>
+                    <td><input class="check" type="checkbox" aria-label="Select Trail Nylon Cap"></td>
+                    <td><div class="product-cell"><div class="thumb">NC</div><div><strong>Trail Nylon Cap</strong><span>trail-nylon-cap · SKU TNC-309</span></div></div></td>
+                    <td><span class="pill active">Active</span></td>
+                    <td>Accessories</td>
+                    <td class="num">$28.00</td>
+                    <td><span class="pill danger">Out · 0 left</span></td>
+                    <td class="num">8</td>
+                    <td><span class="pill warn">Backorder on</span></td>
+                    <td class="num">May 21</td>
+                    <td><button class="btn small">Open</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen" id="detail-screen" role="tabpanel" aria-labelledby="tab-detail" aria-hidden="true">
+          <div class="split">
+            <div class="section-grid">
+              <div class="panel">
+                <div class="panel-head">
+                  <div><h2>Linen Work Jacket</h2><p>linen-work-jacket · physical · outerwear</p></div>
+                  <div class="top-actions"><button class="btn small" data-jump="edit-screen">Edit product</button><button class="btn small primary">Publish</button></div>
+                </div>
+                <div class="panel-body detail-hero">
+                  <div class="hero-media">Product image</div>
+                  <div class="detail-meta">
+                    <div class="meta-row"><span>Status</span><span><span class="pill active">Active</span></span></div>
+                    <div class="meta-row"><span>Price range</span><span class="num">$148.00 - $168.00</span></div>
+                    <div class="meta-row"><span>Inventory</span><span>8 available, 3 reserved, 12 inbound</span></div>
+                    <div class="meta-row"><span>Collections</span><span>Spring Edit, Field Uniform, Staff Picks</span></div>
+                    <div class="meta-row"><span>Description</span><span>Washed linen chore jacket with corozo buttons, utility pockets, and a relaxed unlined fit.</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head"><div><h2>Operational timeline</h2><p>Recent catalog changes and inventory events.</p></div></div>
+                <div class="panel-body stack-list">
+                  <div class="stack-item"><div><strong>Variant LWJ-042-M-OLIVE dropped below threshold</strong><span>Available stock changed from 14 to 4 after order #18420.</span></div><span class="num">09:42</span></div>
+                  <div class="stack-item"><div><strong>SEO title updated</strong><span>Changed to "Linen Work Jacket · Atlas Commerce".</span></div><span class="num">Yesterday</span></div>
+                  <div class="stack-item"><div><strong>Added to Spring Edit collection</strong><span>Collection assignment changed by Morgan Lee.</span></div><span class="num">May 21</span></div>
+                </div>
+              </div>
+            </div>
+            <aside class="inspector" aria-label="Product inspector">
+              <div class="callout"><strong>Readiness score</strong><p>Product is sellable, but 2 media items are missing alt text and one variant is under threshold.</p><div class="progress" aria-hidden="true"><span style="--value: 78%"></span></div></div>
+              <div class="callout"><strong>SEO preview</strong><p>Linen Work Jacket | Atlas Commerce<br>Washed linen chore jacket with utility pockets and a relaxed unlined fit.</p></div>
+              <div class="callout"><strong>Inventory policy</strong><p>Deny when out of stock for core sizes. Backorder disabled on limited seasonal colors.</p></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="screen" id="edit-screen" role="tabpanel" aria-labelledby="tab-edit" aria-hidden="true">
+          <div class="form-grid">
+            <div class="section-grid">
+              <div class="panel">
+                <div class="panel-head"><div><h2>Create / edit product</h2><p>Structured fields mirror product, media, SEO, assignment, and default variant data.</p></div></div>
+                <div class="panel-body section-grid">
+                  <div class="form-row">
+                    <label>Product name<input class="field" value="Linen Work Jacket"></label>
+                    <label>Slug<input class="field" value="linen-work-jacket"></label>
+                  </div>
+                  <label>Description<textarea class="field">Washed linen chore jacket with corozo buttons, utility pockets, and a relaxed unlined fit. Designed for warm-weather layering.</textarea></label>
+                  <div class="form-row">
+                    <label>Product type<select class="select-field"><option>Outerwear</option><option>Essentials</option><option>Home goods</option></select></label>
+                    <label>Status<select class="select-field"><option>Active</option><option>Draft</option><option>Archived</option></select></label>
+                  </div>
+                  <div class="form-row">
+                    <label>Default SKU<input class="field" value="LWJ-042"></label>
+                    <label>Default price<input class="field" value="148.00"></label>
+                  </div>
+                  <div class="switch-row"><div><strong>Requires shipping</strong><span>Physical product with package weight and fulfillment routing.</span></div><span class="switch" aria-hidden="true"></span></div>
+                  <div class="switch-row"><div><strong>Track inventory</strong><span>Show stock health in catalog table and variant matrix.</span></div><span class="switch" aria-hidden="true"></span></div>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-head"><div><h2>Media + SEO</h2><p>Fields keep launch blockers visible before publishing.</p></div></div>
+                <div class="panel-body section-grid">
+                  <div class="stack-item"><div><strong>01 / jacket-front.jpg</strong><span>Alt: Model wearing olive linen work jacket front view</span></div><button class="btn small">Replace</button></div>
+                  <div class="stack-item"><div><strong>02 / jacket-detail.jpg</strong><span class="help">Alt text missing</span></div><button class="btn small">Add alt</button></div>
+                  <label>SEO title<input class="field" value="Linen Work Jacket · Atlas Commerce"></label>
+                  <label>SEO description<textarea class="field">Washed linen chore jacket with utility pockets, corozo buttons, and relaxed warm-weather fit.</textarea></label>
+                </div>
+              </div>
+            </div>
+            <aside class="inspector">
+              <div class="callout"><strong>Publishing checklist</strong><p>Required fields pass. Media accessibility and low-stock warning remain.</p></div>
+              <div class="callout"><strong>Categories</strong><div class="token-list"><span class="token">Jackets</span><span class="token">Menswear</span><span class="token">Linen</span></div></div>
+              <div class="callout"><strong>Collections</strong><div class="token-list"><span class="token">Spring Edit</span><span class="token">Field Uniform</span><span class="token">Staff Picks</span></div></div>
+              <div class="top-actions"><button class="btn">Cancel</button><button class="btn primary">Save changes</button></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="screen" id="variants-screen" role="tabpanel" aria-labelledby="tab-variants" aria-hidden="true">
+          <div class="variant-layout">
+            <div class="section-grid">
+              <div class="panel">
+                <div class="panel-head">
+                  <div><h2>Variant matrix</h2><p>Manage option combinations, pricing, inventory, and status without leaving the product.</p></div>
+                  <button class="btn small primary">New variant</button>
+                </div>
+                <div class="table-wrap">
+                  <table aria-label="Variant table">
+                    <thead><tr><th>SKU</th><th>Options</th><th>Price</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Policy</th><th>Status</th></tr></thead>
+                    <tbody>
+                      <tr><td>LWJ-042-S-OLIVE</td><td>Small / Olive</td><td class="num">$148.00</td><td class="num">18</td><td class="num">2</td><td class="num">16</td><td><span class="pill neutral">Deny OOS</span></td><td><span class="pill active">Active</span></td></tr>
+                      <tr><td>LWJ-042-M-OLIVE</td><td>Medium / Olive</td><td class="num">$148.00</td><td class="num">7</td><td class="num">3</td><td class="num">4</td><td><span class="pill neutral">Deny OOS</span></td><td><span class="pill warn">Low</span></td></tr>
+                      <tr><td>LWJ-042-L-INK</td><td>Large / Ink</td><td class="num">$168.00</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td><span class="pill accent">Backorder</span></td><td><span class="pill danger">Out</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-head"><div><h2>Attribute coverage</h2><p>Product-level attributes feed filters, PDP details, and variant option rules.</p></div></div>
+                <div class="panel-body matrix" aria-label="Attribute matrix">
+                  <div><b>Size</b><span>Option · S, M, L, XL</span></div>
+                  <div><b>Color</b><span>Option · Olive, Ink, Natural</span></div>
+                  <div><b>Material</b><span>Text · 100% washed linen</span></div>
+                  <div><b>Weight</b><span>Number · 540 g</span></div>
+                  <div><b>Care</b><span>Text · cold wash, line dry</span></div>
+                  <div><b>Season</b><span>Option · Spring</span></div>
+                  <div><b>Featured</b><span>Boolean · true</span></div>
+                  <div><b>Fit</b><span>Option · Relaxed</span></div>
+                </div>
+              </div>
+            </div>
+            <aside class="drawer" aria-label="Variant editor preview">
+              <div class="panel-head"><div><h2>Edit variant</h2><p>LWJ-042-M-OLIVE</p></div></div>
+              <div class="panel-body section-grid">
+                <div class="form-row"><label>SKU<input class="field" value="LWJ-042-M-OLIVE"></label><label>Status<select class="select-field"><option>Active</option></select></label></div>
+                <div class="form-row"><label>Price<input class="field" value="148.00"></label><label>Compare at<input class="field" value="168.00"></label></div>
+                <div class="form-row"><label>On hand<input class="field" value="7"></label><label>Reserved<input class="field" value="3"></label></div>
+                <label>Inventory policy<select class="select-field"><option>Deny when out of stock</option><option>Allow backorder</option></select></label>
+                <div class="callout"><strong>Stock warning</strong><p>Available quantity is below the low-stock threshold of 6. Reorder or update threshold before the weekend promotion.</p></div>
+                <div class="top-actions"><button class="btn">Deactivate</button><button class="btn primary">Save variant</button></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const screens = Array.from(document.querySelectorAll('.screen'));
+
+    function activateScreen(id) {
+      tabs.forEach((tab) => {
+        const selected = tab.dataset.screen === id;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      });
+      screens.forEach((screen) => {
+        const active = screen.id === id;
+        screen.classList.toggle('active', active);
+        screen.setAttribute('aria-hidden', String(!active));
+      });
+      localStorage.setItem('products-admin-prototype-screen', id);
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => activateScreen(tab.dataset.screen));
+      tab.addEventListener('keydown', (event) => {
+        const currentIndex = tabs.indexOf(tab);
+        const lastIndex = tabs.length - 1;
+        let nextIndex = currentIndex;
+
+        if (event.key === 'ArrowRight') nextIndex = currentIndex === lastIndex ? 0 : currentIndex + 1;
+        if (event.key === 'ArrowLeft') nextIndex = currentIndex === 0 ? lastIndex : currentIndex - 1;
+        if (event.key === 'Home') nextIndex = 0;
+        if (event.key === 'End') nextIndex = lastIndex;
+
+        if (nextIndex !== currentIndex) {
+          event.preventDefault();
+          tabs[nextIndex].focus();
+          activateScreen(tabs[nextIndex].dataset.screen);
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-jump]').forEach((button) => {
+      button.addEventListener('click', () => activateScreen(button.dataset.jump));
+    });
+
+    const saved = localStorage.getItem('products-admin-prototype-screen');
+    if (saved && document.getElementById(saved)) activateScreen(saved);
+  </script>
+</body>
+</html>

@@ -170,28 +170,23 @@ function AdjustInventoryDialog({
 
   const form = useForm({
     defaultValues: {
-      quantity: 0,
+      delta: 0,
       reason: "",
     },
     onSubmit: async ({ value }) => {
       if (!variantId) return;
-      await adjust.mutateAsync(
-        { variantId, data: value },
-        {
-          onSuccess: () => {
-            toast.success("Inventory adjusted");
-            onClose();
-            form.reset();
-          },
-          onError: () => {
-            toast.error("Failed to adjust inventory");
-          },
-        }
-      );
+      try {
+        await adjust.mutateAsync({ variantId, data: value });
+        toast.success("Inventory adjusted");
+        onClose();
+        form.reset();
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Failed to adjust inventory");
+      }
     },
     validators: {
       onSubmit: z.object({
-        quantity: z.number().int(),
+        delta: z.number().int().refine((value) => value !== 0, "Adjustment cannot be zero"),
         reason: z.string().min(1, "Reason is required"),
       }),
     },
@@ -212,7 +207,7 @@ function AdjustInventoryDialog({
           }}
           className="space-y-4"
         >
-          <form.Field name="quantity">
+          <form.Field name="delta">
             {(field) => (
               <div className="space-y-2">
                 <Label htmlFor={field.name}>Quantity Adjustment</Label>

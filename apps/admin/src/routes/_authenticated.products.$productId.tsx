@@ -7,7 +7,7 @@ import {
   useProductQuery,
   useUpdateVariantMutation,
 } from "@/hooks/use-products";
-import { useAttributeOptionsQuery } from "@/hooks/use-catalog";
+import { useAttributeOptionsQuery, useAttributesQuery } from "@/hooks/use-catalog";
 import { useUpdateInventoryMutation } from "@/hooks/use-inventory";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,21 +48,27 @@ type VariantFormValues = {
   currency: string;
   inventoryPolicy: InventoryPolicy;
   weightGrams: string;
-  width: string;
-  height: string;
-  depth: string;
-  dimensionUnit: string;
   mediaUrl: string;
   active: boolean;
   quantityOnHand: string;
   quantityReserved: string;
   lowStockThreshold: string;
   selectedOptions: Record<string, string>;
+  attributeOverrides: VariantAttributeOverrideValue[];
+};
+
+type VariantAttributeOverrideValue = {
+  attributeId: string;
+  textValue: string;
+  numberValue: string;
+  booleanValue: boolean;
+  optionId: string;
 };
 
 function ProductDetailPage() {
   const { productId } = Route.useParams();
   const productQuery = useProductQuery(productId);
+  const attributesQuery = useAttributesQuery();
   const product = productQuery.data?.data;
   const [variantDialog, setVariantDialog] = useState<{ mode: "create" | "edit"; variant?: any } | null>(null);
   const deactivateVariant = useDeactivateVariantMutation(productId);
@@ -133,6 +139,10 @@ function ProductDetailPage() {
   const categories = (product.categories ?? []) as any[];
   const collections = (product.collections ?? []) as any[];
   const attributes = (product.attributes ?? []) as any[];
+  const dynamicAttributes = (attributesQuery.data?.data ?? []) as any[];
+  const attributeValues = (product.attributeValues ?? []) as any[];
+  const attributeRows = buildAttributeRows(attributes, attributeValues);
+  const variantOptionAttributes = attributes.filter((attribute) => attribute.valueType === "option");
 
   async function handleDeactivate(variant: any) {
     if (!window.confirm(`Deactivate variant ${variant.sku}?`)) return;
@@ -219,7 +229,7 @@ function ProductDetailPage() {
             </p>
             <Button
               size="sm"
-              disabled={attributes.length === 0}
+              disabled={variantOptionAttributes.length === 0}
               onClick={() => setVariantDialog({ mode: "create" })}
             >
               <PlusIcon />
@@ -393,10 +403,10 @@ function ProductDetailPage() {
           </div>
           <Card>
             <CardHeader>
-              <CardTitle>Product Attributes</CardTitle>
+              <CardTitle>Dynamic Product Attributes</CardTitle>
             </CardHeader>
             <CardContent>
-              {attributes.length === 0 ? (
+              {attributeRows.length === 0 ? (
                 <p className="text-xs text-muted-foreground">No attributes assigned.</p>
               ) : (
                 <div className="rounded-none border ring-1 ring-foreground/10">
@@ -404,14 +414,14 @@ function ProductDetailPage() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Name</TableHead>
-                        <TableHead>Slug</TableHead>
+                        <TableHead>Value</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {attributes.map((attr: any) => (
-                        <TableRow key={attr.id}>
-                          <TableCell className="font-medium">{attr.name}</TableCell>
-                          <TableCell>{attr.slug}</TableCell>
+                      {attributeRows.map((attr: any) => (
+                        <TableRow key={attr.attribute.id}>
+                          <TableCell className="font-medium">{attr.attribute.name}</TableCell>
+                          <TableCell>{formatAttributeValue(attr)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -425,7 +435,8 @@ function ProductDetailPage() {
 
       <VariantDialog
         productId={productId}
-        attributes={attributes}
+        attributes={variantOptionAttributes}
+        productAttributes={dynamicAttributes}
         mode={variantDialog?.mode ?? "create"}
         variant={variantDialog?.variant}
         open={!!variantDialog}
@@ -438,6 +449,7 @@ function ProductDetailPage() {
 function VariantDialog({
   productId,
   attributes,
+  productAttributes,
   mode,
   variant,
   open,
@@ -445,6 +457,7 @@ function VariantDialog({
 }: {
   productId: string;
   attributes: any[];
+  productAttributes: any[];
   mode: "create" | "edit";
   variant?: any;
   open: boolean;
@@ -466,14 +479,14 @@ function VariantDialog({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const validationErrors = validateVariant(values, attributes);
+    const validationErrors = validateVariant(values, attributes, productAttributes);
 
     if (validationErrors.length > 0) {
       setErrors(validationErrors);
       return;
     }
 
-    const variantPayload = toVariantPayload(values, attributes);
+    const variantPayload = toVariantPayload(values, attributes, productAttributes);
     const inventoryPayload = toInventoryPayload(values);
 
     try {
@@ -577,7 +590,7 @@ function VariantDialog({
             </Field>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-3">
             <Field label="Weight Grams" htmlFor="variant-weight">
               <Input
                 id="variant-weight"
@@ -587,44 +600,6 @@ function VariantDialog({
                 onChange={(event) => setValues((current) => ({ ...current, weightGrams: event.target.value }))}
               />
             </Field>
-            <Field label="Width" htmlFor="variant-width">
-              <Input
-                id="variant-width"
-                inputMode="decimal"
-                value={values.width}
-                onChange={(event) => setValues((current) => ({ ...current, width: event.target.value }))}
-              />
-            </Field>
-            <Field label="Height" htmlFor="variant-height">
-              <Input
-                id="variant-height"
-                inputMode="decimal"
-                value={values.height}
-                onChange={(event) => setValues((current) => ({ ...current, height: event.target.value }))}
-              />
-            </Field>
-            <Field label="Depth" htmlFor="variant-depth">
-              <Input
-                id="variant-depth"
-                inputMode="decimal"
-                value={values.depth}
-                onChange={(event) => setValues((current) => ({ ...current, depth: event.target.value }))}
-              />
-            </Field>
-          </div>
-
-          <Field label="Dimension Unit" htmlFor="variant-dimension-unit">
-            <Input
-              id="variant-dimension-unit"
-              className="max-w-40"
-              value={values.dimensionUnit}
-              onChange={(event) =>
-                setValues((current) => ({ ...current, dimensionUnit: event.target.value }))
-              }
-            />
-          </Field>
-
-          <div className="grid gap-4 md:grid-cols-3">
             <Field label="Quantity On Hand" htmlFor="variant-quantity-on-hand">
               <Input
                 id="variant-quantity-on-hand"
@@ -678,6 +653,43 @@ function VariantDialog({
                 }
               />
             ))}
+          </div>
+
+          <div className="space-y-3">
+            <Label>Dynamic Attribute Overrides</Label>
+            {productAttributes.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No dynamic attributes have been created.</p>
+            ) : (
+              productAttributes.map((attribute) => (
+                <VariantAttributeOverrideInput
+                  key={attribute.id}
+                  attribute={attribute}
+                  value={
+                    values.attributeOverrides.find((override) => override.attributeId === attribute.id) ??
+                    emptyOverrideValue(attribute.id)
+                  }
+                  selected={values.attributeOverrides.some((override) => override.attributeId === attribute.id)}
+                  onToggle={(checked) =>
+                    setValues((current) => ({
+                      ...current,
+                      attributeOverrides: checked
+                        ? current.attributeOverrides.some((override) => override.attributeId === attribute.id)
+                          ? current.attributeOverrides
+                          : [...current.attributeOverrides, emptyOverrideValue(attribute.id)]
+                        : current.attributeOverrides.filter((override) => override.attributeId !== attribute.id),
+                    }))
+                  }
+                  onChange={(nextValue) =>
+                    setValues((current) => ({
+                      ...current,
+                      attributeOverrides: current.attributeOverrides.map((override) =>
+                        override.attributeId === attribute.id ? nextValue : override,
+                      ),
+                    }))
+                  }
+                />
+              ))
+            )}
           </div>
 
           <label className="flex items-center gap-2">
@@ -735,6 +747,89 @@ function AttributeOptionSelect({
   );
 }
 
+function VariantAttributeOverrideInput({
+  attribute,
+  value,
+  selected,
+  onToggle,
+  onChange,
+}: {
+  attribute: any;
+  value: VariantAttributeOverrideValue;
+  selected: boolean;
+  onToggle: (checked: boolean) => void;
+  onChange: (value: VariantAttributeOverrideValue) => void;
+}) {
+  return (
+    <div className="space-y-2 border p-3">
+      <label className="flex items-center gap-2">
+        <Checkbox checked={selected} onCheckedChange={(checked) => onToggle(checked === true)} />
+        <span>{attribute.name}</span>
+        {attribute.unit && <span className="text-xs text-muted-foreground">({attribute.unit})</span>}
+      </label>
+      {selected && (
+        <VariantAttributeOverrideValueControl
+          attribute={attribute}
+          value={value}
+          onChange={onChange}
+        />
+      )}
+    </div>
+  );
+}
+
+function VariantAttributeOverrideValueControl({
+  attribute,
+  value,
+  onChange,
+}: {
+  attribute: any;
+  value: VariantAttributeOverrideValue;
+  onChange: (value: VariantAttributeOverrideValue) => void;
+}) {
+  if (attribute.valueType === "number") {
+    return (
+      <div className="flex items-center gap-2">
+        <Input
+          inputMode="decimal"
+          value={value.numberValue}
+          onChange={(event) => onChange({ ...value, numberValue: event.target.value })}
+        />
+        {attribute.unit && <span className="text-xs text-muted-foreground">{attribute.unit}</span>}
+      </div>
+    );
+  }
+
+  if (attribute.valueType === "boolean") {
+    return (
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox
+          checked={value.booleanValue}
+          onCheckedChange={(checked) => onChange({ ...value, booleanValue: checked === true })}
+        />
+        <span>Enabled</span>
+      </label>
+    );
+  }
+
+  if (attribute.valueType === "option") {
+    return (
+      <AttributeOptionSelect
+        attribute={attribute}
+        value={value.optionId}
+        onChange={(optionId) => onChange({ ...value, optionId: optionId ?? "" })}
+      />
+    );
+  }
+
+  return (
+    <Input
+      value={value.textValue}
+      onChange={(event) => onChange({ ...value, textValue: event.target.value })}
+    />
+  );
+}
+
 function Field({
   label,
   htmlFor,
@@ -766,10 +861,6 @@ function initialVariantValues(variant?: any): VariantFormValues {
     currency: variant?.currency ?? "USD",
     inventoryPolicy: variant?.inventoryPolicy ?? "deny_when_out_of_stock",
     weightGrams: variant?.weightGrams == null ? "" : String(variant.weightGrams),
-    width: variant?.dimensions?.width == null ? "" : String(variant.dimensions.width),
-    height: variant?.dimensions?.height == null ? "" : String(variant.dimensions.height),
-    depth: variant?.dimensions?.depth == null ? "" : String(variant.dimensions.depth),
-    dimensionUnit: variant?.dimensions?.unit ?? "",
     mediaUrl: variant?.mediaUrl ?? "",
     active: variant?.active ?? true,
     quantityOnHand: variant?.inventory?.quantityOnHand == null ? "0" : String(variant.inventory.quantityOnHand),
@@ -778,10 +869,28 @@ function initialVariantValues(variant?: any): VariantFormValues {
     lowStockThreshold:
       variant?.inventory?.lowStockThreshold == null ? "0" : String(variant.inventory.lowStockThreshold),
     selectedOptions,
+    attributeOverrides:
+      variant?.attributeOverrides?.map((override: any) => ({
+        attributeId: override.attribute.id,
+        textValue: override.value.textValue ?? "",
+        numberValue: override.value.numberValue == null ? "" : String(override.value.numberValue),
+        booleanValue: override.value.booleanValue ?? false,
+        optionId: override.value.option?.id ?? "",
+      })) ?? [],
   };
 }
 
-function validateVariant(values: VariantFormValues, attributes: any[]) {
+function emptyOverrideValue(attributeId: string): VariantAttributeOverrideValue {
+  return {
+    attributeId,
+    textValue: "",
+    numberValue: "",
+    booleanValue: false,
+    optionId: "",
+  };
+}
+
+function validateVariant(values: VariantFormValues, attributes: any[], productAttributes: any[]) {
   const errors: string[] = [];
 
   if (!values.sku.trim()) errors.push("SKU is required.");
@@ -805,11 +914,16 @@ function validateVariant(values: VariantFormValues, attributes: any[]) {
   ]) {
     if (toOptionalInteger(value, 0) == null) errors.push(`Inventory ${label} must be 0 or greater.`);
   }
+  for (const override of values.attributeOverrides) {
+    if (toOptionalAttributeOverrideValue(override, productAttributes) === null) {
+      errors.push("Attribute overrides must match their attribute type.");
+    }
+  }
 
   return errors;
 }
 
-function toVariantPayload(values: VariantFormValues, attributes: any[]) {
+function toVariantPayload(values: VariantFormValues, attributes: any[], productAttributes: any[]) {
   return {
     sku: values.sku.trim(),
     price: amountToCents(values.price)!,
@@ -817,14 +931,36 @@ function toVariantPayload(values: VariantFormValues, attributes: any[]) {
     currency: values.currency.trim().toUpperCase(),
     inventoryPolicy: values.inventoryPolicy,
     weightGrams: toOptionalInteger(values.weightGrams),
-    dimensions: toDimensions(values),
     mediaUrl: cleanOptional(values.mediaUrl),
     active: values.active,
+    attributeOverrides: values.attributeOverrides
+      .map((override) => toOptionalAttributeOverrideValue(override, productAttributes))
+      .filter((override) => override != null),
     attributes: attributes.map((attribute) => ({
       attributeId: attribute.id,
       optionId: values.selectedOptions[attribute.id],
     })),
   };
+}
+
+function toOptionalAttributeOverrideValue(value: VariantAttributeOverrideValue, attributes: any[]) {
+  const attribute = attributes.find((item) => item.id === value.attributeId);
+
+  if (attribute?.valueType === "number") {
+    const numberValue = toOptionalNumber(value.numberValue);
+    if (numberValue === undefined) return { attributeId: value.attributeId };
+    return numberValue == null ? null : { attributeId: value.attributeId, numberValue };
+  }
+
+  if (attribute?.valueType === "boolean") {
+    return { attributeId: value.attributeId, booleanValue: value.booleanValue };
+  }
+
+  if (attribute?.valueType === "option") {
+    return { attributeId: value.attributeId, optionId: cleanOptional(value.optionId) };
+  }
+
+  return { attributeId: value.attributeId, textValue: cleanOptional(value.textValue) };
 }
 
 function toInventoryPayload(values: VariantFormValues) {
@@ -834,17 +970,6 @@ function toInventoryPayload(values: VariantFormValues) {
     lowStockThreshold: toOptionalInteger(values.lowStockThreshold, 0),
     inventoryPolicy: values.inventoryPolicy,
   };
-}
-
-function toDimensions(values: VariantFormValues) {
-  const dimensions = {
-    width: toOptionalNumber(values.width),
-    height: toOptionalNumber(values.height),
-    depth: toOptionalNumber(values.depth),
-    unit: cleanOptional(values.dimensionUnit),
-  };
-
-  return Object.values(dimensions).some((value) => value !== undefined) ? dimensions : undefined;
 }
 
 function amountToCents(value: string) {
@@ -886,6 +1011,40 @@ function formatMoney(value: number, currency = "USD") {
 
 function formatDate(value?: string) {
   return value ? new Date(value).toLocaleString() : "-";
+}
+
+function buildAttributeRows(attributes: any[], attributeValues: any[]) {
+  const valuesByAttributeId = new Map(
+    attributeValues.map((value) => [String(value.attribute.id), value]),
+  );
+
+  return attributes.map((attribute) => {
+    const existingValue = valuesByAttributeId.get(String(attribute.id));
+
+    return (
+      existingValue ?? {
+        attribute,
+        value: {
+          textValue: null,
+          numberValue: null,
+          booleanValue: null,
+          option: null,
+        },
+      }
+    );
+  });
+}
+
+function formatAttributeValue(value: any) {
+  if (value.value.option) return value.value.option.name;
+  if (value.value.textValue) return value.value.textValue;
+  if (value.value.numberValue != null) {
+    return value.attribute.unit
+      ? `${value.value.numberValue} ${value.attribute.unit}`
+      : String(value.value.numberValue);
+  }
+  if (value.value.booleanValue != null) return value.value.booleanValue ? "Yes" : "No";
+  return "-";
 }
 
 function policyLabel(policy: string) {

@@ -13,7 +13,7 @@ describe("attribute routes", () => {
     const attributes = await app.request("/v1/admin/attributes", { headers: adminHeaders });
     expect(attributes.status).toBe(200);
     expect(await json(attributes)).toMatchObject({
-      data: [{ id: attribute.data.id, slug: "size" }],
+      data: [{ id: attribute.data.id, slug: "size", valueType: "text", unit: null }],
     });
 
     const options = await app.request(`/v1/admin/attributes/${attribute.data.id}/options`, {
@@ -28,10 +28,13 @@ describe("attribute routes", () => {
       {
         name: "Fit",
         slug: "fit",
+        valueType: "option",
       },
     );
     expect(updateAttribute.status).toBe(200);
-    expect(await json(updateAttribute)).toMatchObject({ data: { slug: "fit" } });
+    expect(await json(updateAttribute)).toMatchObject({
+      data: { slug: "fit", valueType: "option", unit: null },
+    });
 
     const updateOption = await jsonRequest(
       "PATCH",
@@ -83,6 +86,20 @@ describe("attribute routes", () => {
         code: "ATTRIBUTE_OPTION_SLUG_CONFLICT",
         message: "Attribute option slug already exists",
       },
+    });
+  });
+
+  test("creates numeric attributes with units", async () => {
+    const created = await jsonRequest("POST", "/v1/admin/attributes", {
+      name: "Width",
+      slug: "width",
+      valueType: "number",
+      unit: "cm",
+    });
+
+    expect(created.status).toBe(201);
+    expect(await json(created)).toMatchObject({
+      data: { slug: "width", valueType: "number", unit: "cm" },
     });
   });
 });

@@ -8,6 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/navigation/new")({
   component: NewNavigationPage,
@@ -15,6 +22,7 @@ export const Route = createFileRoute("/_authenticated/navigation/new")({
 
 const menuSchema = z.object({
   handle: z.string().min(1, "Handle is required"),
+  location: z.enum(["header", "footer"]),
   title: z.string().min(1, "Title is required"),
   active: z.boolean(),
 });
@@ -26,26 +34,26 @@ function NewNavigationPage() {
   const form = useForm({
     defaultValues: {
       handle: "",
+      location: "header" as "header" | "footer",
       title: "",
       active: true,
     },
     onSubmit: async ({ value }) => {
-      await createMenu.mutateAsync(
-        {
+      try {
+        const created = await createMenu.mutateAsync({
           handle: value.handle,
+          location: value.location,
           title: value.title,
           active: value.active,
-        },
-        {
-          onSuccess: () => {
-            toast.success("Navigation menu created");
-            navigate({ to: "/navigation" });
-          },
-          onError: () => {
-            toast.error("Failed to create navigation menu");
-          },
-        }
-      );
+        });
+        toast.success("Navigation menu created");
+        navigate({
+          to: "/navigation/$menuId/edit",
+          params: { menuId: String(created.data.id) },
+        });
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Failed to create navigation menu");
+      }
     },
     validators: {
       onSubmit: ({ value }) => {
@@ -78,6 +86,31 @@ function NewNavigationPage() {
                 onBlur={field.handleBlur}
                 onChange={(e) => field.handleChange(e.target.value)}
               />
+              {field.state.meta.errors.map((error) => (
+                <p key={String(error)} className="text-destructive text-xs">
+                  {String(error)}
+                </p>
+              ))}
+            </div>
+          )}
+        </form.Field>
+
+        <form.Field name="location">
+          {(field) => (
+            <div className="space-y-2">
+              <Label htmlFor={field.name}>Location</Label>
+              <Select
+                value={field.state.value}
+                onValueChange={(value) => field.handleChange(value as "header" | "footer")}
+              >
+                <SelectTrigger id={field.name} onBlur={field.handleBlur} className="w-full">
+                  <SelectValue placeholder="Select location" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="header">Header</SelectItem>
+                  <SelectItem value="footer">Footer</SelectItem>
+                </SelectContent>
+              </Select>
               {field.state.meta.errors.map((error) => (
                 <p key={String(error)} className="text-destructive text-xs">
                   {String(error)}

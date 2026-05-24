@@ -64,6 +64,34 @@
       "when": 1779485000000,
       "tag": "0008_navigation",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1779488000000,
+      "tag": "0008_banners",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1779491000000,
+      "tag": "0009_commerce_reliability",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1779494000000,
+      "tag": "0010_product_attribute_values",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1779497000000,
+      "tag": "0011_broad_core_products",
+      "breakpoints": true
     }
   ]
 }

@@ -34,6 +34,7 @@ function AttributesIndexPage() {
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Slug</TableHead>
+              <TableHead>Type</TableHead>
               <TableHead className="w-[100px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -43,12 +44,13 @@ function AttributesIndexPage() {
                 <TableRow key={i}>
                   <TableCell><Skeleton className="h-4 w-32" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-16" /></TableCell>
                   <TableCell><Skeleton className="h-4 w-10" /></TableCell>
                 </TableRow>
               ))
             ) : attributes.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
+                <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
                   No attributes found.
                 </TableCell>
               </TableRow>
@@ -57,6 +59,7 @@ function AttributesIndexPage() {
                 <TableRow key={attribute.id}>
                   <TableCell className="font-medium">{attribute.name}</TableCell>
                   <TableCell>{attribute.slug}</TableCell>
+                  <TableCell>{attribute.unit ? `${attribute.valueType} (${attribute.unit})` : attribute.valueType}</TableCell>
                   <TableCell>
                     <Button variant="ghost" size="sm" asChild>
                       <Link to="/attributes/$attributeId" params={{ attributeId: String(attribute.id) }}>View</Link>

@@ -3,6 +3,36 @@ import { env } from "@ecommerce-platform/env/web";
 
 const baseURL = env.VITE_SERVER_URL;
 
+export type BannerConflictDetails = {
+  conflictingBanner?: {
+    id: string;
+    title: string;
+    startsAt: string | null;
+    endsAt: string | null;
+  };
+};
+
+export class ApiRequestError extends Error {
+  constructor(
+    message: string,
+    public readonly code?: string,
+    public readonly details?: unknown,
+  ) {
+    super(message);
+  }
+}
+
+async function errorMessage(res: Response, fallback: string) {
+  try {
+    const body = (await res.json()) as {
+      error?: { code?: string; message?: string; details?: unknown };
+    };
+    return new ApiRequestError(body.error?.message ?? fallback, body.error?.code, body.error?.details);
+  } catch {
+    return new ApiRequestError(fallback);
+  }
+}
+
 export function useBannersQuery() {
   return useQuery({
     queryKey: ["admin", "banners"],
@@ -36,7 +66,7 @@ export function useCreateBannerMutation() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error(`Failed to create banner: ${res.status}`);
+      if (!res.ok) throw await errorMessage(res, `Failed to create banner: ${res.status}`);
       return res.json();
     },
     onSuccess: () => {
@@ -55,7 +85,7 @@ export function useUpdateBannerMutation() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error(`Failed to update banner: ${res.status}`);
+      if (!res.ok) throw await errorMessage(res, `Failed to update banner: ${res.status}`);
       return res.json();
     },
     onSuccess: (_, variables) => {

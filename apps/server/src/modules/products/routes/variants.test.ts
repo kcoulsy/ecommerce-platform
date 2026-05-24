@@ -13,7 +13,7 @@ describe("variant routes", () => {
       name: "Classic Tee",
       slug: "classic-tee",
       status: "active",
-      attributeIds: [attribute.data.id],
+      attributes: [{ attributeId: attribute.data.id }],
     });
 
     const createdVariant = await jsonRequest(
@@ -31,11 +31,13 @@ describe("variant routes", () => {
     const createdVariantBody = await json<{
       data: { variants: { id: string; sku: string; inventory: { available: number } }[] };
     }>(createdVariant);
-    expect(createdVariantBody.data.variants).toMatchObject([
-      { sku: "TEE-S", inventory: { available: 6 } },
-    ]);
+    expect(createdVariantBody.data.variants).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ sku: "TEE-S", inventory: expect.objectContaining({ available: 6 }) }),
+      ]),
+    );
 
-    const variantId = createdVariantBody.data.variants[0]!.id;
+    const variantId = createdVariantBody.data.variants.find((variant) => variant.sku === "TEE-S")!.id;
     const badInventory = await jsonRequest("PATCH", `/v1/admin/variants/${variantId}/inventory`, {
       quantityOnHand: -1,
     });
@@ -59,8 +61,8 @@ describe("variant routes", () => {
 
     const storefrontVariants = await app.request(`/v1/products/${product.data.id}/variants`);
     expect(storefrontVariants.status).toBe(200);
-    const storefrontVariantsBody = await json<{ data: unknown[] }>(storefrontVariants);
-    expect(storefrontVariantsBody.data).toEqual([]);
+    const storefrontVariantsBody = await json<{ data: { sku: string }[] }>(storefrontVariants);
+    expect(storefrontVariantsBody.data.map((variant) => variant.sku)).not.toContain("TEE-S");
   });
 
   test("rejects bad variant payloads and duplicate SKUs", async () => {
@@ -70,7 +72,7 @@ describe("variant routes", () => {
       name: "Classic Tee",
       slug: "classic-tee",
       status: "active",
-      attributeIds: [attribute.data.id],
+      attributes: [{ attributeId: attribute.data.id }],
     });
 
     const invalid = await jsonRequest("POST", `/v1/admin/products/${product.data.id}/variants`, {
@@ -95,5 +97,59 @@ describe("variant routes", () => {
     expect(await json(duplicate)).toMatchObject({
       error: { code: "VARIANT_SKU_CONFLICT", message: "Variant SKU already exists" },
     });
+  });
+
+  test("stores variant attribute overrides without changing product defaults", async () => {
+    const size = await createAttribute({ name: "Size", slug: "size", valueType: "option" });
+    const small = await createAttributeOption(size.data.id, { name: "Small", slug: "small" });
+    const width = await createAttribute({ name: "Width", slug: "width", valueType: "number", unit: "cm" });
+    const product = await createProduct({
+      name: "Classic Shelf",
+      slug: "classic-shelf",
+      status: "active",
+      attributes: [
+        { attributeId: size.data.id },
+        { attributeId: width.data.id, numberValue: 40 },
+      ],
+    });
+
+    const createdVariant = await jsonRequest(
+      "POST",
+      `/v1/admin/products/${product.data.id}/variants`,
+      {
+        sku: "SHELF-S",
+        price: 2500,
+        attributes: [{ attributeId: size.data.id, optionId: small.data.id }],
+        attributeOverrides: [{ attributeId: width.data.id, numberValue: 36 }],
+      },
+    );
+    expect(createdVariant.status).toBe(201);
+    const createdBody = await json<{
+      data: {
+        attributeValues: unknown[];
+        variants: { id: string; sku: string; attributeOverrides: unknown[] }[];
+      };
+    }>(createdVariant);
+    expect(createdBody.data.attributeValues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          attribute: expect.objectContaining({ id: width.data.id }),
+          value: expect.objectContaining({ numberValue: 40 }),
+        }),
+      ]),
+    );
+    const shelfVariant = createdBody.data.variants.find((variant) => variant.sku === "SHELF-S")!;
+    expect(shelfVariant.attributeOverrides).toEqual([
+      expect.objectContaining({
+        attribute: expect.objectContaining({ id: width.data.id, unit: "cm" }),
+        value: expect.objectContaining({ numberValue: 36 }),
+      }),
+    ]);
+
+    const variantId = shelfVariant.id;
+    const invalidOption = await jsonRequest("PATCH", `/v1/admin/variants/${variantId}`, {
+      attributeOverrides: [{ attributeId: width.data.id, optionId: small.data.id }],
+    });
+    expect(invalidOption.status).toBe(422);
   });
 });

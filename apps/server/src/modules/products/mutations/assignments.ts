@@ -3,11 +3,14 @@ import {
   productAttributes,
   productCategories,
   productCollections,
+  productTypeAttributes,
 } from "@ecommerce-platform/db/schema";
-import type { db } from "@ecommerce-platform/db";
-import { eq } from "drizzle-orm";
+import { db as database, type db } from "@ecommerce-platform/db";
+import { and, eq } from "drizzle-orm";
+import { validationError } from "../../../lib/api-error";
 import type { TypedAttributeValueInput, ValidatedAttributeValue } from "./attribute-values";
 import { validateAttributeValues } from "./attribute-values";
+import { createId } from "./helpers";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -16,16 +19,20 @@ export async function replaceProductAssignments(
   productId: string,
   input: {
     attributes?: TypedAttributeValueInput[];
-    attributeIds?: string[];
+    productTypeId?: string | null;
     categoryIds?: string[];
     collectionIds?: string[];
   },
 ) {
+  if (input.productTypeId) {
+    await validateRequiredProductTypeAttributes(input.productTypeId, input.attributes ?? []);
+  }
+
   if (input.attributes) {
     const values = (await validateAttributeValues(input.attributes, { sparse: false })).filter(
       (value): value is ValidatedAttributeValue => value !== null,
     );
-    const attributeIds = values.map((value) => value.attributeId);
+    const attributeIds = Array.from(new Set(values.map((value) => value.attributeId)));
 
     await tx.delete(productAttributeValues).where(eq(productAttributeValues.productId, productId));
     await tx.delete(productAttributes).where(eq(productAttributes.productId, productId));
@@ -38,25 +45,15 @@ export async function replaceProductAssignments(
         })),
       );
       await tx.insert(productAttributeValues).values(
-        values.map((value) => ({
+        values.map((value, sortOrder) => ({
+          id: createId("pav"),
           productId,
           attributeId: value.attributeId,
           textValue: value.textValue,
           numberValue: value.numberValue,
           booleanValue: value.booleanValue,
           optionId: value.optionId,
-        })),
-      );
-    }
-  } else if (input.attributeIds) {
-    await tx.delete(productAttributeValues).where(eq(productAttributeValues.productId, productId));
-    await tx.delete(productAttributes).where(eq(productAttributes.productId, productId));
-
-    if (input.attributeIds.length > 0) {
-      await tx.insert(productAttributes).values(
-        input.attributeIds.map((attributeId) => ({
-          productId,
-          attributeId,
+          sortOrder: value.sortOrder ?? sortOrder,
         })),
       );
     }
@@ -88,6 +85,29 @@ export async function replaceProductAssignments(
         })),
       );
     }
+  }
+}
+
+async function validateRequiredProductTypeAttributes(
+  productTypeId: string,
+  values: TypedAttributeValueInput[],
+) {
+  const requiredRows = await database
+    .select({ attributeId: productTypeAttributes.attributeId })
+    .from(productTypeAttributes)
+    .where(
+      and(
+        eq(productTypeAttributes.productTypeId, productTypeId),
+        eq(productTypeAttributes.required, true),
+      ),
+    );
+  const supplied = new Set(values.map((value) => value.attributeId));
+  const missing = requiredRows
+    .map((row) => row.attributeId)
+    .filter((attributeId) => !supplied.has(attributeId));
+
+  if (missing.length > 0) {
+    throw validationError("Missing required product type attributes", { attributeIds: missing });
   }
 }
 

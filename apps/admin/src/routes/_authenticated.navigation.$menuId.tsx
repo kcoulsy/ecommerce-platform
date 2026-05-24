@@ -67,9 +67,84 @@ function NavigationDetailPage() {
         </Card>
       )}
 
+      {menu && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Structure</CardTitle>
+            <CardDescription>
+              {menu.location === "header" ? "Top links and hover groups." : "Footer groups."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {menu.location === "header" ? (
+              menu.links.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No top links configured.</p>
+              ) : (
+                <div className="space-y-3">
+                  {menu.links.map((link: any) => (
+                    <div key={link.id} className="space-y-2 border p-3">
+                      <LinkSummary link={link} />
+                      {link.groups.length > 0 && (
+                        <div className="grid gap-2 pl-3 md:grid-cols-2">
+                          {link.groups.map((group: any) => (
+                            <GroupSummary key={group.id} group={group} />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : menu.groups.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No groups configured.</p>
+            ) : (
+              <div className="grid gap-2 md:grid-cols-2">
+                {menu.groups.map((group: any) => (
+                  <GroupSummary key={group.id} group={group} />
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       <Button variant="outline" asChild>
         <Link to="/navigation">Back to Navigation</Link>
       </Button>
+    </div>
+  );
+}
+
+function GroupSummary({ group }: { group: any }) {
+  return (
+    <div className="space-y-2 border bg-background p-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium">{group.title}</p>
+        <Badge variant={group.active ? "default" : "secondary"}>
+          {group.active ? "Active" : "Inactive"}
+        </Badge>
+      </div>
+      {group.links.length === 0 ? (
+        <p className="text-xs text-muted-foreground">No links.</p>
+      ) : (
+        <div className="space-y-1">
+          {group.links.map((link: any) => (
+            <LinkSummary key={link.id} link={link} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LinkSummary({ link }: { link: any }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <span className="font-medium">{link.label}</span>
+      <span className="text-muted-foreground">
+        {link.targetType === "url" ? link.url : `${link.targetType}:${link.targetId}`}
+      </span>
+      {!link.active && <Badge variant="secondary">Inactive</Badge>}
     </div>
   );
 }

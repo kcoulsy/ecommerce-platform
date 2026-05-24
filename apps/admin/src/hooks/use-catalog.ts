@@ -112,6 +112,17 @@ export function useAttributesQuery() {
   });
 }
 
+export function useProductTypesQuery() {
+  return useQuery({
+    queryKey: ["admin", "product-types"],
+    queryFn: async () => {
+      const res = await fetch(`${baseURL}/v1/admin/product-types`, { credentials: "include" });
+      if (!res.ok) throw new Error(`Failed to fetch product types: ${res.status}`);
+      return res.json() as Promise<{ data: any[] }>;
+    },
+  });
+}
+
 export function useCreateAttributeMutation() {
   const queryClient = useQueryClient();
   return useMutation({

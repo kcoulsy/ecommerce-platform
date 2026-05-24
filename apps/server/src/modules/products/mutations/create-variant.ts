@@ -1,5 +1,10 @@
 import { db } from "@ecommerce-platform/db";
-import { variantAttributeValues, variantInventory, variants } from "@ecommerce-platform/db/schema";
+import {
+  variantAttributeOverrides,
+  variantAttributeValues,
+  variantInventory,
+  variants,
+} from "@ecommerce-platform/db/schema";
 import { getProductByIdOrSlug } from "../queries/get-product-by-id-or-slug";
 import type { createVariantSchema } from "../routes/schemas";
 import {
@@ -10,6 +15,7 @@ import {
   ensureVariantSkuAvailable,
   signatureFor,
 } from "./helpers";
+import { validateAttributeValues, type ValidatedAttributeValue } from "./attribute-values";
 import type { z } from "zod";
 
 type CreateVariantInput = z.infer<typeof createVariantSchema>;
@@ -20,6 +26,9 @@ export async function createVariant(productId: string, input: CreateVariantInput
 
   const signature = signatureFor(input.attributes);
   await ensureVariantSignatureAvailable(productId, signature);
+  const overrideValues = (
+    await validateAttributeValues(input.attributeOverrides, { sparse: true })
+  ).filter((value): value is ValidatedAttributeValue => value !== null);
 
   const variantId = createId("var");
 
@@ -36,6 +45,7 @@ export async function createVariant(productId: string, input: CreateVariantInput
       dimensions: input.dimensions,
       mediaUrl: input.mediaUrl,
       active: input.active,
+      isDefault: input.isDefault,
       attributeSignature: signature,
     });
 
@@ -47,13 +57,30 @@ export async function createVariant(productId: string, input: CreateVariantInput
       lowStockThreshold: input.inventory.lowStockThreshold,
     });
 
-    await tx.insert(variantAttributeValues).values(
-      input.attributes.map((attribute) => ({
-        variantId,
-        attributeId: attribute.attributeId,
-        optionId: attribute.optionId,
-      })),
-    );
+    if (input.attributes.length > 0) {
+      await tx.insert(variantAttributeValues).values(
+        input.attributes.map((attribute) => ({
+          variantId,
+          attributeId: attribute.attributeId,
+          optionId: attribute.optionId,
+        })),
+      );
+    }
+
+    if (overrideValues.length > 0) {
+      await tx.insert(variantAttributeOverrides).values(
+        overrideValues.map((value, sortOrder) => ({
+          id: createId("vao"),
+          variantId,
+          attributeId: value.attributeId,
+          textValue: value.textValue,
+          numberValue: value.numberValue,
+          booleanValue: value.booleanValue,
+          optionId: value.optionId,
+          sortOrder: value.sortOrder ?? sortOrder,
+        })),
+      );
+    }
   });
 
   await createSearchJob({

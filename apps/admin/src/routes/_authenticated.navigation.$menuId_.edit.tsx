@@ -10,6 +10,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { NavigationStructureEditor } from "@/components/navigation-structure-editor";
 
 export const Route = createFileRoute("/_authenticated/navigation/$menuId_/edit")({
   component: EditNavigationPage,
@@ -17,6 +25,7 @@ export const Route = createFileRoute("/_authenticated/navigation/$menuId_/edit")
 
 const menuSchema = z.object({
   handle: z.string().min(1, "Handle is required"),
+  location: z.enum(["header", "footer"]),
   title: z.string().min(1, "Title is required"),
   active: z.boolean(),
 });
@@ -32,29 +41,26 @@ function EditNavigationPage() {
   const form = useForm({
     defaultValues: {
       handle: menu?.handle ?? "",
+      location: (menu?.location ?? "header") as "header" | "footer",
       title: menu?.title ?? "",
       active: menu?.active ?? false,
     },
     onSubmit: async ({ value }) => {
-      await updateMenu.mutateAsync(
-        {
+      try {
+        await updateMenu.mutateAsync({
           id: menuId,
           data: {
             handle: value.handle,
+            location: value.location,
             title: value.title,
             active: value.active,
           },
-        },
-        {
-          onSuccess: () => {
-            toast.success("Navigation menu updated");
-            navigate({ to: "/navigation" });
-          },
-          onError: () => {
-            toast.error("Failed to update navigation menu");
-          },
-        }
-      );
+        });
+        toast.success("Navigation menu updated");
+        navigate({ to: "/navigation" });
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Failed to update navigation menu");
+      }
     },
     validators: {
       onSubmit: ({ value }) => {
@@ -67,6 +73,7 @@ function EditNavigationPage() {
   useEffect(() => {
     if (menu) {
       form.setFieldValue("handle", menu.handle);
+      form.setFieldValue("location", menu.location);
       form.setFieldValue("title", menu.title);
       form.setFieldValue("active", menu.active);
     }
@@ -87,7 +94,10 @@ function EditNavigationPage() {
 
   return (
     <div className="space-y-4">
-      <AdminPageHeader title="Edit Navigation Menu" description="Update menu metadata." />
+      <AdminPageHeader
+        title="Edit Navigation Menu"
+        description="Update menu metadata and link structure."
+      />
 
       <form
         onSubmit={(e) => {
@@ -108,6 +118,31 @@ function EditNavigationPage() {
                 onBlur={field.handleBlur}
                 onChange={(e) => field.handleChange(e.target.value)}
               />
+              {field.state.meta.errors.map((error) => (
+                <p key={String(error)} className="text-destructive text-xs">
+                  {String(error)}
+                </p>
+              ))}
+            </div>
+          )}
+        </form.Field>
+
+        <form.Field name="location">
+          {(field) => (
+            <div className="space-y-2">
+              <Label htmlFor={field.name}>Location</Label>
+              <Select
+                value={field.state.value}
+                onValueChange={(value) => field.handleChange(value as "header" | "footer")}
+              >
+                <SelectTrigger id={field.name} onBlur={field.handleBlur} className="w-full">
+                  <SelectValue placeholder="Select location" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="header">Header</SelectItem>
+                  <SelectItem value="footer">Footer</SelectItem>
+                </SelectContent>
+              </Select>
               {field.state.meta.errors.map((error) => (
                 <p key={String(error)} className="text-destructive text-xs">
                   {String(error)}
@@ -160,6 +195,8 @@ function EditNavigationPage() {
           )}
         </form.Subscribe>
       </form>
+
+      {menu && <NavigationStructureEditor menu={menu} />}
     </div>
   );
 }

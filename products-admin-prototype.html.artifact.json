@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "kind": "html",
+  "title": "Products Admin Prototype",
+  "entry": "products-admin-prototype.html",
+  "renderer": "html",
+  "status": "complete",
+  "exports": [
+    "html",
+    "pdf",
+    "zip"
+  ],
+  "createdAt": "2026-05-24T08:16:53.847Z",
+  "updatedAt": "2026-05-24T08:16:53.864Z",
+  "metadata": {
+    "identifier": "products-admin-prototype",
+    "artifactType": "text/html",
+    "inferred": false
+  }
+}

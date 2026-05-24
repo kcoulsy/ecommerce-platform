@@ -5,8 +5,10 @@ import {
   productCategories,
   productCollections,
   products,
+  variantInventory,
+  variants,
 } from "@ecommerce-platform/db/schema";
-import { and, desc, eq, inArray, lt, or } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, like, lt, lte, or, sql } from "drizzle-orm";
 import { decodeCursor, pageInfoFor, type Cursor } from "../../../lib/pagination";
 import { hydrateProducts } from "./hydrate-product";
 
@@ -16,6 +18,10 @@ type ListProductsInput = {
   category?: string;
   collection?: string;
   status?: "draft" | "active" | "archived";
+  kind?: "physical" | "digital" | "service";
+  productType?: string;
+  q?: string;
+  stock?: "in_stock" | "out_of_stock" | "low_stock" | "untracked";
   storefrontOnly?: boolean;
 };
 
@@ -64,6 +70,19 @@ export async function listProducts(input: ListProductsInput) {
     conditions.push(eq(products.status, input.status));
   }
 
+  if (input.kind) {
+    conditions.push(eq(products.kind, input.kind));
+  }
+
+  if (input.productType) {
+    conditions.push(eq(products.productTypeId, input.productType));
+  }
+
+  if (input.q) {
+    const query = `%${input.q}%`;
+    conditions.push(or(like(products.name, query), like(products.slug, query)));
+  }
+
   const cursorCondition = cursorWhere(cursor);
 
   if (cursorCondition) {
@@ -96,6 +115,21 @@ export async function listProducts(input: ListProductsInput) {
     conditions.push(inArray(products.id, ids));
   }
 
+  if (input.stock === "untracked") {
+    conditions.push(eq(products.trackInventory, false));
+  } else if (input.stock) {
+    const ids = await productIdsForStock(input.stock);
+
+    if (ids.length === 0) {
+      return {
+        data: [],
+        pageInfo: { nextCursor: null, hasNextPage: false },
+      };
+    }
+
+    conditions.push(inArray(products.id, ids));
+  }
+
   const rows = await db
     .select()
     .from(products)
@@ -109,4 +143,33 @@ export async function listProducts(input: ListProductsInput) {
     data: await hydrateProducts(page.data, { includeInactiveVariants: true }),
     pageInfo: page.pageInfo,
   };
+}
+
+async function productIdsForStock(stock: NonNullable<ListProductsInput["stock"]>) {
+  const rows = await db
+    .select({ productId: variants.productId })
+    .from(variants)
+    .innerJoin(variantInventory, eq(variantInventory.variantId, variants.id))
+    .where(stockCondition(stock))
+    .groupBy(variants.productId);
+
+  return rows.map((row) => row.productId);
+}
+
+function stockCondition(stock: NonNullable<ListProductsInput["stock"]>) {
+  const available = sql`${variantInventory.quantityOnHand} - ${variantInventory.quantityReserved}`;
+
+  if (stock === "in_stock") {
+    return gt(available, 0);
+  }
+
+  if (stock === "low_stock") {
+    return and(gt(available, 0), lte(available, variantInventory.lowStockThreshold));
+  }
+
+  if (stock === "out_of_stock") {
+    return lte(available, 0);
+  }
+
+  return eq(variants.active, true);
 }

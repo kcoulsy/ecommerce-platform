@@ -4,6 +4,8 @@ import type {
   categories,
   collections,
   productMedia,
+  productTypes,
+  productTypeAttributes,
   productAttributeValues,
   products,
   variantAttributeOverrides,
@@ -15,6 +17,8 @@ import type {
 export type ProductRow = typeof products.$inferSelect;
 export type VariantRow = typeof variants.$inferSelect;
 export type ProductMediaRow = typeof productMedia.$inferSelect;
+export type ProductTypeRow = typeof productTypes.$inferSelect;
+export type ProductTypeAttributeRow = typeof productTypeAttributes.$inferSelect;
 export type ProductAttributeValueRow = typeof productAttributeValues.$inferSelect;
 export type AttributeRow = typeof attributes.$inferSelect;
 export type AttributeOptionRow = typeof attributeOptions.$inferSelect;
@@ -46,10 +50,19 @@ export type VariantView = VariantRow & {
 };
 
 export type ProductView = ProductRow & {
+  productType: ProductTypeView | null;
   media: ProductMediaRow[];
   variants: VariantView[];
   attributes: AttributeRow[];
   attributeValues: TypedAttributeValueView[];
   categories: CategoryRow[];
   collections: CollectionRow[];
+};
+
+export type ProductTypeAttributeView = ProductTypeAttributeRow & {
+  attribute: AttributeRow;
+};
+
+export type ProductTypeView = ProductTypeRow & {
+  attributes: ProductTypeAttributeView[];
 };

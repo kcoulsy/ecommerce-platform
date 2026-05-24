@@ -174,7 +174,10 @@ describe("banner routes", () => {
     });
     expect(overlap.status).toBe(409);
     expect(await json(overlap)).toMatchObject({
-      error: { code: "BANNER_SCHEDULE_CONFLICT" },
+      error: {
+        code: "BANNER_SCHEDULE_CONFLICT",
+        details: { conflictingBanner: { title: "Primary" } },
+      },
     });
 
     const inactiveOverlap = await createBanner({
@@ -198,7 +201,10 @@ describe("banner routes", () => {
     });
     expect(updateOverlap.status).toBe(409);
     expect(await json(updateOverlap)).toMatchObject({
-      error: { code: "BANNER_SCHEDULE_CONFLICT" },
+      error: {
+        code: "BANNER_SCHEDULE_CONFLICT",
+        details: { conflictingBanner: { title: "Primary" } },
+      },
     });
   });
 });

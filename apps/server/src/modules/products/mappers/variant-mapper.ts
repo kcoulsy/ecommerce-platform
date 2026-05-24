@@ -1,5 +1,5 @@
 import type { AttributeOptionRow, AttributeRow, VariantView } from "../types";
-import { mapAttribute, mapAttributeOption } from "./attribute-mappers";
+import { mapAttribute, mapAttributeOption, mapTypedAttributeValue } from "./attribute-mappers";
 import { mapInventory } from "../../inventory/mappers";
 
 export function mapVariant(variant: VariantView) {
@@ -15,12 +15,15 @@ export function mapVariant(variant: VariantView) {
     dimensions: variant.dimensions,
     mediaUrl: variant.mediaUrl,
     active: variant.active,
+    isDefault: variant.isDefault,
+    attributeSignature: variant.attributeSignature,
     attributes: variant.attributes.map(
       ({ attribute, option }: { attribute: AttributeRow; option: AttributeOptionRow }) => ({
         attribute: mapAttribute(attribute),
         option: mapAttributeOption(option),
       }),
     ),
+    attributeOverrides: variant.attributeOverrides.map(mapTypedAttributeValue),
     inventory: mapInventory(variant.inventory),
     createdAt: variant.createdAt.toISOString(),
     updatedAt: variant.updatedAt.toISOString(),

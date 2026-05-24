@@ -10,6 +10,7 @@ export type TypedAttributeValueInput = {
   numberValue?: number;
   booleanValue?: boolean;
   optionId?: string;
+  sortOrder?: number;
 };
 
 export type ValidatedAttributeValue = {
@@ -18,26 +19,13 @@ export type ValidatedAttributeValue = {
   numberValue?: number;
   booleanValue?: boolean;
   optionId?: string;
+  sortOrder?: number;
 };
 
 export async function validateAttributeValues(
-  values: TypedAttributeValueInput[] | undefined,
+  values: TypedAttributeValueInput[],
   options: { sparse: boolean },
 ) {
-  if (!values) {
-    return undefined;
-  }
-
-  const seen = new Set<string>();
-  for (const value of values) {
-    if (seen.has(value.attributeId)) {
-      throw validationError("Duplicate attribute values are not allowed", {
-        attributeId: value.attributeId,
-      });
-    }
-    seen.add(value.attributeId);
-  }
-
   if (values.length === 0) {
     return [];
   }
@@ -47,18 +35,26 @@ export async function validateAttributeValues(
     .from(attributes)
     .where(inArray(attributes.id, values.map((value) => value.attributeId)));
   const attributesById = new Map(attributeRows.map((attribute) => [attribute.id, attribute]));
+  const seen = new Set<string>();
+
+  for (const value of values) {
+    const attribute = attributesById.get(value.attributeId);
+    if (!attribute) {
+      throw validationError("Attribute value references an unknown attribute", {
+        attributeId: value.attributeId,
+      });
+    }
+
+    if (seen.has(value.attributeId) && !attribute.multiValue) {
+      throw validationError("Duplicate attribute values are only allowed for multi-value attributes", {
+        attributeId: value.attributeId,
+      });
+    }
+    seen.add(value.attributeId);
+  }
 
   return Promise.all(
-    values.map(async (value) => {
-      const attribute = attributesById.get(value.attributeId);
-      if (!attribute) {
-        throw validationError("Attribute value references an unknown attribute", {
-          attributeId: value.attributeId,
-        });
-      }
-
-      return validateAttributeValue(value, attribute, options);
-    }),
+    values.map(async (value) => validateAttributeValue(value, attributesById.get(value.attributeId)!, options)),
   );
 }
 
@@ -75,7 +71,7 @@ function hasBooleanValue(value: TypedAttributeValueInput) {
 }
 
 function hasOptionValue(value: TypedAttributeValueInput) {
-  return value.optionId !== undefined;
+  return value.optionId !== undefined && value.optionId.trim().length > 0;
 }
 
 async function validateAttributeValue(
@@ -104,21 +100,21 @@ async function validateAttributeValue(
     if (!hasTextValue(value)) {
       throw invalidType(attribute);
     }
-    return { attributeId: value.attributeId, textValue: value.textValue!.trim() };
+    return { attributeId: value.attributeId, textValue: value.textValue!.trim(), sortOrder: value.sortOrder };
   }
 
   if (attribute.valueType === "number") {
-    if (!hasNumberValue(value) || !Number.isFinite(value.numberValue) || value.numberValue! < 0) {
+    if (!hasNumberValue(value) || !Number.isFinite(value.numberValue)) {
       throw invalidType(attribute);
     }
-    return { attributeId: value.attributeId, numberValue: value.numberValue };
+    return { attributeId: value.attributeId, numberValue: value.numberValue, sortOrder: value.sortOrder };
   }
 
   if (attribute.valueType === "boolean") {
     if (!hasBooleanValue(value)) {
       throw invalidType(attribute);
     }
-    return { attributeId: value.attributeId, booleanValue: value.booleanValue };
+    return { attributeId: value.attributeId, booleanValue: value.booleanValue, sortOrder: value.sortOrder };
   }
 
   if (attribute.valueType === "option") {
@@ -144,7 +140,7 @@ async function validateAttributeValue(
       });
     }
 
-    return { attributeId: value.attributeId, optionId: value.optionId };
+    return { attributeId: value.attributeId, optionId: value.optionId, sortOrder: value.sortOrder };
   }
 
   throw invalidType(attribute);

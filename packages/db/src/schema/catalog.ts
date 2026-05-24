@@ -13,6 +13,12 @@ export const products = sqliteTable(
     name: text("name").notNull(),
     slug: text("slug").notNull(),
     description: text("description"),
+    productTypeId: text("product_type_id").references(() => productTypes.id, {
+      onDelete: "set null",
+    }),
+    kind: text("kind").default("physical").notNull(),
+    requiresShipping: boolean("requires_shipping").default(true).notNull(),
+    trackInventory: boolean("track_inventory").default(true).notNull(),
     status: text("status").default("draft").notNull(),
     seoTitle: text("seo_title"),
     seoDescription: text("seo_description"),
@@ -25,6 +31,8 @@ export const products = sqliteTable(
   (table) => [
     uniqueIndex("products_slug_idx").on(table.slug),
     index("products_status_created_at_idx").on(table.status, table.createdAt),
+    index("products_product_type_id_idx").on(table.productTypeId),
+    index("products_kind_status_idx").on(table.kind, table.status),
   ],
 );
 
@@ -100,8 +108,14 @@ export const attributes = sqliteTable(
     id: text("id").primaryKey(),
     name: text("name").notNull(),
     slug: text("slug").notNull(),
+    scope: text("scope").default("product").notNull(),
     valueType: text("value_type").default("text").notNull(),
     unit: text("unit"),
+    required: boolean("required").default(false).notNull(),
+    filterable: boolean("filterable").default(false).notNull(),
+    searchable: boolean("searchable").default(false).notNull(),
+    multiValue: boolean("multi_value").default(false).notNull(),
+    sortOrder: integer("sort_order").default(0).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -109,6 +123,28 @@ export const attributes = sqliteTable(
       .notNull(),
   },
   (table) => [uniqueIndex("attributes_slug_idx").on(table.slug)],
+);
+
+export const productTypes = sqliteTable(
+  "product_types",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull(),
+    description: text("description"),
+    kind: text("kind").default("physical").notNull(),
+    active: boolean("active").default(true).notNull(),
+    sortOrder: integer("sort_order").default(0).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("product_types_slug_idx").on(table.slug),
+    index("product_types_active_sort_idx").on(table.active, table.sortOrder),
+  ],
 );
 
 export const attributeOptions = sqliteTable(
@@ -133,6 +169,27 @@ export const attributeOptions = sqliteTable(
   ],
 );
 
+export const productTypeAttributes = sqliteTable(
+  "product_type_attributes",
+  {
+    productTypeId: text("product_type_id")
+      .notNull()
+      .references(() => productTypes.id, { onDelete: "cascade" }),
+    attributeId: text("attribute_id")
+      .notNull()
+      .references(() => attributes.id, { onDelete: "cascade" }),
+    required: boolean("required").default(false).notNull(),
+    sortOrder: integer("sort_order").default(0).notNull(),
+  },
+  (table) => [
+    uniqueIndex("product_type_attributes_type_attribute_idx").on(
+      table.productTypeId,
+      table.attributeId,
+    ),
+    index("product_type_attributes_attribute_id_idx").on(table.attributeId),
+  ],
+);
+
 export const productAttributes = sqliteTable(
   "product_attributes",
   {
@@ -151,6 +208,7 @@ export const productAttributes = sqliteTable(
 export const productAttributeValues = sqliteTable(
   "product_attribute_values",
   {
+    id: text("id").primaryKey(),
     productId: text("product_id")
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
@@ -161,6 +219,7 @@ export const productAttributeValues = sqliteTable(
     numberValue: real("number_value"),
     booleanValue: boolean("boolean_value"),
     optionId: text("option_id").references(() => attributeOptions.id, { onDelete: "restrict" }),
+    sortOrder: integer("sort_order").default(0).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -168,10 +227,7 @@ export const productAttributeValues = sqliteTable(
       .notNull(),
   },
   (table) => [
-    uniqueIndex("product_attribute_values_product_attribute_idx").on(
-      table.productId,
-      table.attributeId,
-    ),
+    index("product_attribute_values_product_attribute_idx").on(table.productId, table.attributeId),
     index("product_attribute_values_attribute_id_idx").on(table.attributeId),
     index("product_attribute_values_option_id_idx").on(table.optionId),
   ],
@@ -198,6 +254,7 @@ export const variants = sqliteTable(
     }>(),
     mediaUrl: text("media_url"),
     active: boolean("active").default(true).notNull(),
+    isDefault: boolean("is_default").default(false).notNull(),
     attributeSignature: text("attribute_signature").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
@@ -208,6 +265,7 @@ export const variants = sqliteTable(
   (table) => [
     uniqueIndex("variants_sku_idx").on(table.sku),
     index("variants_product_id_idx").on(table.productId),
+    index("variants_product_default_idx").on(table.productId, table.isDefault),
     uniqueIndex("variants_product_attribute_signature_idx").on(
       table.productId,
       table.attributeSignature,
@@ -240,6 +298,7 @@ export const variantAttributeValues = sqliteTable(
 export const variantAttributeOverrides = sqliteTable(
   "variant_attribute_overrides",
   {
+    id: text("id").primaryKey(),
     variantId: text("variant_id")
       .notNull()
       .references(() => variants.id, { onDelete: "cascade" }),
@@ -250,6 +309,7 @@ export const variantAttributeOverrides = sqliteTable(
     numberValue: real("number_value"),
     booleanValue: boolean("boolean_value"),
     optionId: text("option_id").references(() => attributeOptions.id, { onDelete: "restrict" }),
+    sortOrder: integer("sort_order").default(0).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -257,7 +317,7 @@ export const variantAttributeOverrides = sqliteTable(
       .notNull(),
   },
   (table) => [
-    uniqueIndex("variant_attribute_overrides_variant_attribute_idx").on(
+    index("variant_attribute_overrides_variant_attribute_idx").on(
       table.variantId,
       table.attributeId,
     ),
@@ -962,7 +1022,11 @@ export const orderEvents = sqliteTable(
   (table) => [index("order_events_order_id_created_at_idx").on(table.orderId, table.createdAt)],
 );
 
-export const productsRelations = relations(products, ({ many }) => ({
+export const productsRelations = relations(products, ({ one, many }) => ({
+  productType: one(productTypes, {
+    fields: [products.productTypeId],
+    references: [productTypes.id],
+  }),
   media: many(productMedia),
   variants: many(variants),
   productAttributes: many(productAttributes),
@@ -1007,6 +1071,7 @@ export const wishlistItemsRelations = relations(wishlistItems, ({ one }) => ({
 
 export const attributesRelations = relations(attributes, ({ many }) => ({
   options: many(attributeOptions),
+  productTypeAttributes: many(productTypeAttributes),
   productAttributes: many(productAttributes),
   productAttributeValues: many(productAttributeValues),
   variantAttributeValues: many(variantAttributeValues),
@@ -1021,6 +1086,21 @@ export const attributeOptionsRelations = relations(attributeOptions, ({ one, man
   variantAttributeValues: many(variantAttributeValues),
   productAttributeValues: many(productAttributeValues),
   variantAttributeOverrides: many(variantAttributeOverrides),
+}));
+
+export const productTypesRelations = relations(productTypes, ({ many }) => ({
+  productTypeAttributes: many(productTypeAttributes),
+}));
+
+export const productTypeAttributesRelations = relations(productTypeAttributes, ({ one }) => ({
+  productType: one(productTypes, {
+    fields: [productTypeAttributes.productTypeId],
+    references: [productTypes.id],
+  }),
+  attribute: one(attributes, {
+    fields: [productTypeAttributes.attributeId],
+    references: [attributes.id],
+  }),
 }));
 
 export const productAttributesRelations = relations(productAttributes, ({ one }) => ({

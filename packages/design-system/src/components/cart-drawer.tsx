@@ -1,0 +1,121 @@
+"use client";
+
+import { Minus, Plus, X } from "lucide-react";
+
+import { Button } from "../primitives/button";
+import { useCart } from "./cart-provider";
+
+export function CartDrawer() {
+  const { items, removeItem, updateQuantity, total, isOpen, setIsOpen } = useCart();
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50">
+      <button
+        type="button"
+        className="fixed inset-0 bg-foreground/20 backdrop-blur-sm"
+        aria-label="Close cart"
+        onClick={() => setIsOpen(false)}
+      />
+      <div className="fixed inset-y-0 right-0 flex w-full max-w-md flex-col bg-background shadow-xl">
+        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+          <h2 className="text-lg font-medium">Shopping Cart</h2>
+          <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} aria-label="Close cart">
+            <X className="h-5 w-5" />
+          </Button>
+        </div>
+
+        {items.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center px-6 py-12">
+            <p className="mb-4 text-center text-muted-foreground">Your cart is empty</p>
+            <Button onClick={() => setIsOpen(false)} asChild>
+              <a href="/category/all">Continue Shopping</a>
+            </Button>
+          </div>
+        ) : (
+          <>
+            <div className="flex-1 overflow-y-auto px-6 py-4">
+              <ul className="space-y-6">
+                {items.map((item) => {
+                  const image = item.product.images[0];
+
+                  return (
+                    <li key={`${item.product.id}-${item.color}-${item.size}`} className="flex gap-4">
+                      <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
+                        {image ? (
+                          <img src={image} alt={item.product.name} className="h-full w-full object-cover" />
+                        ) : null}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <a
+                          href={`/product/${item.product.id}`}
+                          className="line-clamp-1 font-medium hover:underline"
+                          onClick={() => setIsOpen(false)}
+                        >
+                          {item.product.name}
+                        </a>
+                        <p className="mt-0.5 text-sm text-muted-foreground">
+                          ${item.product.price.toLocaleString()}
+                        </p>
+                        {item.color || item.size ? (
+                          <p className="mt-0.5 text-sm text-muted-foreground">
+                            {[item.color, item.size].filter(Boolean).join(" / ")}
+                          </p>
+                        ) : null}
+                        <div className="mt-2 flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
+                            aria-label="Decrease quantity"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </Button>
+                          <span className="w-8 text-center text-sm">{item.quantity}</span>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
+                            aria-label="Increase quantity"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="ml-auto h-7 w-7"
+                            onClick={() => removeItem(item.product.id)}
+                            aria-label="Remove item"
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div className="space-y-4 border-t border-border px-6 py-4">
+              <div className="flex items-center justify-between text-lg">
+                <span>Subtotal</span>
+                <span className="font-medium">${total.toLocaleString()}</span>
+              </div>
+              <p className="text-sm text-muted-foreground">Shipping and taxes calculated at checkout.</p>
+              <Button className="w-full" size="lg">
+                Checkout
+              </Button>
+              <Button variant="outline" className="w-full" onClick={() => setIsOpen(false)} asChild>
+                <a href="/category/all">Continue Shopping</a>
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

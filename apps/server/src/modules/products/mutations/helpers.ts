@@ -4,6 +4,7 @@ import {
   attributes,
   categories,
   collections,
+  productTypes,
   products,
   variants,
 } from "@ecommerce-platform/db/schema";
@@ -123,6 +124,22 @@ export async function ensureAttributeSlugAvailable(slug: string, exceptId?: stri
 
   if (existing) {
     throw conflict("ATTRIBUTE_SLUG_CONFLICT", "Attribute slug already exists");
+  }
+}
+
+export async function ensureProductTypeSlugAvailable(slug: string, exceptId?: string) {
+  const [existing] = await db
+    .select({ id: productTypes.id })
+    .from(productTypes)
+    .where(
+      exceptId
+        ? and(eq(productTypes.slug, slug), ne(productTypes.id, exceptId))
+        : eq(productTypes.slug, slug),
+    )
+    .limit(1);
+
+  if (existing) {
+    throw conflict("PRODUCT_TYPE_SLUG_CONFLICT", "Product type slug already exists");
   }
 }
 

@@ -81,8 +81,8 @@ export function notFound(code: string, message: string) {
   return new ApiError(code, message);
 }
 
-export function conflict(code: string, message: string) {
-  return new ApiError(code, message);
+export function conflict(code: string, message: string, details: unknown = null) {
+  return new ApiError(code, message, details);
 }
 
 export function invalidCursor(message: string) {

@@ -38,6 +38,13 @@ export async function createAttributeOption(
   return json<{ data: { id: string; slug: string } }>(response);
 }
 
+export async function createProductType(input: JsonBody) {
+  const response = await jsonRequest("POST", "/v1/admin/product-types", input);
+  expect(response.status).toBe(201);
+
+  return json<{ data: { id: string; slug: string } }>(response);
+}
+
 export async function createProduct(input: JsonBody) {
   const response = await jsonRequest("POST", "/v1/admin/products", input);
   expect(response.status).toBe(201);

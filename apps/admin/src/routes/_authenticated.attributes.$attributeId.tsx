@@ -96,6 +96,14 @@ function AttributeDetailPage() {
             <span className="text-muted-foreground">Slug</span>
             <span>{attribute.slug}</span>
           </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Type</span>
+            <span>{attribute.valueType}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Unit</span>
+            <span>{attribute.unit || "-"}</span>
+          </div>
         </CardContent>
       </Card>
 

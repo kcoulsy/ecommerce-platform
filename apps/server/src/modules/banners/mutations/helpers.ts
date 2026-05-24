@@ -27,21 +27,29 @@ export async function ensureBannerScheduleAvailable(input: {
   const existing = await db
     .select({
       id: banners.id,
+      title: banners.title,
       startsAt: banners.startsAt,
       endsAt: banners.endsAt,
     })
     .from(banners)
     .where(and(...conditions));
 
-  const hasOverlap = existing.some((banner) =>
+  const overlappingBanner = existing.find((banner) =>
     schedulesOverlap(
       { startsAt: input.startsAt ?? null, endsAt: input.endsAt ?? null },
       { startsAt: banner.startsAt, endsAt: banner.endsAt },
     ),
   );
 
-  if (hasOverlap) {
-    throw conflict("BANNER_SCHEDULE_CONFLICT", "Banner schedule overlaps an active banner");
+  if (overlappingBanner) {
+    throw conflict("BANNER_SCHEDULE_CONFLICT", "Banner schedule overlaps an active banner", {
+      conflictingBanner: {
+        id: overlappingBanner.id,
+        title: overlappingBanner.title,
+        startsAt: overlappingBanner.startsAt?.toISOString() ?? null,
+        endsAt: overlappingBanner.endsAt?.toISOString() ?? null,
+      },
+    });
   }
 }
 

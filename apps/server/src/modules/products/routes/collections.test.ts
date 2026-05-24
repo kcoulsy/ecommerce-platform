@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { app, resetTestDatabase } from "../../../test/setup";
-import { json, jsonRequest } from "../../../test/http";
+import { adminHeaders, json, jsonRequest } from "../../../test/http";
 import { createCollection, createProduct } from "./test-helpers";
 
 beforeEach(resetTestDatabase);
@@ -23,6 +23,14 @@ describe("collection routes", () => {
     expect(detail.status).toBe(200);
     expect(await json(detail)).toMatchObject({ data: { id: collection.data.id, slug: "summer" } });
 
+    const adminDetail = await app.request(`/v1/admin/collections/${collection.data.id}`, {
+      headers: adminHeaders,
+    });
+    expect(adminDetail.status).toBe(200);
+    expect(await json(adminDetail)).toMatchObject({
+      data: { id: collection.data.id, slug: "summer" },
+    });
+
     const update = await jsonRequest("PATCH", `/v1/admin/collections/${collection.data.id}`, {
       name: "Winter",
       slug: "winter",
@@ -34,6 +42,14 @@ describe("collection routes", () => {
 
     const hidden = await app.request("/v1/collections/winter");
     expect(hidden.status).toBe(404);
+
+    const inactiveAdminDetail = await app.request(`/v1/admin/collections/${collection.data.id}`, {
+      headers: adminHeaders,
+    });
+    expect(inactiveAdminDetail.status).toBe(200);
+    expect(await json(inactiveAdminDetail)).toMatchObject({
+      data: { id: collection.data.id, slug: "winter", active: false },
+    });
   });
 
   test("validates collection payloads and reports slug conflicts", async () => {
