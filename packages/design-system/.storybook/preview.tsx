@@ -24,7 +24,7 @@ const preview: Preview = {
       document.documentElement.classList.toggle("dark", theme === "dark");
 
       return (
-        <div className="min-h-screen bg-background p-6 text-foreground font-sans">
+        <div className="min-h-screen bg-background text-foreground font-sans">
           <Story />
         </div>
       );
