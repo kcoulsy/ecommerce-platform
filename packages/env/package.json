@@ -7,6 +7,12 @@
     "./server": "./src/server.ts",
     "./web": "./src/web.ts"
   },
+  "scripts": {
+    "lint": "vp lint .",
+    "format": "vp fmt . --write",
+    "format:check": "vp fmt . --check",
+    "check-types": "vp check --no-fmt --no-lint"
+  },
   "dependencies": {
     "@t3-oss/env-core": "^0.13.1",
     "dotenv": "catalog:",

@@ -6,6 +6,8 @@ import { auth, authRoutes, getAllowedOrigins } from "./modules/auth";
 import { bannerRoutes } from "./modules/banners";
 import { cartRoutes } from "./modules/cart";
 import { checkoutRoutes } from "./modules/checkout";
+import { contentRoutes } from "./modules/content";
+import { localStorageResponse } from "./modules/content/storage";
 import { customerRoutes } from "./modules/customers";
 import { fulfillmentRoutes } from "./modules/fulfillments";
 import { inventoryRoutes } from "./modules/inventory";
@@ -45,6 +47,7 @@ const routes = app
   .route("/v1", customerRoutes)
   .route("/v1", cartRoutes)
   .route("/v1", checkoutRoutes)
+  .route("/v1", contentRoutes)
   .route("/v1", orderRoutes)
   .route("/v1", paymentRoutes)
   .route("/v1", fulfillmentRoutes)
@@ -63,6 +66,16 @@ app.doc("/doc", {
 
 app.get("/", (c) => {
   return c.text("OK");
+});
+
+app.get("/storage/*", async (c) => {
+  const file = await localStorageResponse(new URL(c.req.url).pathname);
+  if (!file) return c.notFound();
+
+  return new Response(file, {
+    status: 200,
+    headers: file.type ? { "Content-Type": file.type } : undefined,
+  });
 });
 
 export type AppType = typeof routes;

@@ -1,5 +1,6 @@
 import type { Preview } from "@storybook/react-vite";
 
+// @ts-expect-error Vite handles global CSS side-effect imports for Storybook.
 import "../src/styles/globals.css";
 
 const preview: Preview = {

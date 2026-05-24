@@ -11,7 +11,10 @@
     "./postcss.config": "./postcss.config.mjs"
   },
   "scripts": {
-    "check-types": "tsc --noEmit"
+    "lint": "vp lint .",
+    "format": "vp fmt . --write",
+    "format:check": "vp fmt . --check",
+    "check-types": "vp check --no-fmt --no-lint"
   },
   "dependencies": {
     "@ecommerce-platform/design-system": "workspace:*",

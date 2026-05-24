@@ -13,6 +13,10 @@
     }
   },
   "scripts": {
+    "lint": "vp lint .",
+    "format": "vp fmt . --write",
+    "format:check": "vp fmt . --check",
+    "check-types": "vp check --no-fmt --no-lint",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio",

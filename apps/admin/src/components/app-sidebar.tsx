@@ -12,7 +12,8 @@ import {
   MegaphoneIcon,
   MapIcon,
   SearchIcon,
-  ChevronRightIcon,
+  FileTextIcon,
+  ImageIcon,
 } from "lucide-react";
 
 import {
@@ -67,6 +68,13 @@ const navGroups = [
     items: [
       { to: "/banners", label: "Banners", icon: MegaphoneIcon },
       { to: "/navigation", label: "Navigation", icon: MapIcon },
+    ],
+  },
+  {
+    title: "Content",
+    items: [
+      { to: "/pages", label: "Pages", icon: FileTextIcon },
+      { to: "/media", label: "Media", icon: ImageIcon },
     ],
   },
   {

@@ -15,8 +15,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
 import { Route as AuthenticatedSearchIndexJobsIndexRouteImport } from './routes/_authenticated.search-index-jobs.index'
 import { Route as AuthenticatedProductsIndexRouteImport } from './routes/_authenticated.products.index'
+import { Route as AuthenticatedPagesIndexRouteImport } from './routes/_authenticated.pages.index'
 import { Route as AuthenticatedOrdersIndexRouteImport } from './routes/_authenticated.orders.index'
 import { Route as AuthenticatedNavigationIndexRouteImport } from './routes/_authenticated.navigation.index'
+import { Route as AuthenticatedMediaIndexRouteImport } from './routes/_authenticated.media.index'
 import { Route as AuthenticatedInventoryIndexRouteImport } from './routes/_authenticated.inventory.index'
 import { Route as AuthenticatedFulfillmentsIndexRouteImport } from './routes/_authenticated.fulfillments.index'
 import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated.customers.index'
@@ -26,6 +28,8 @@ import { Route as AuthenticatedBannersIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedAttributesIndexRouteImport } from './routes/_authenticated.attributes.index'
 import { Route as AuthenticatedProductsNewRouteImport } from './routes/_authenticated.products.new'
 import { Route as AuthenticatedProductsProductIdRouteImport } from './routes/_authenticated.products.$productId'
+import { Route as AuthenticatedPagesNewRouteImport } from './routes/_authenticated.pages.new'
+import { Route as AuthenticatedPagesPageIdRouteImport } from './routes/_authenticated.pages.$pageId'
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated.orders.$orderId'
 import { Route as AuthenticatedNavigationNewRouteImport } from './routes/_authenticated.navigation.new'
 import { Route as AuthenticatedNavigationMenuIdRouteImport } from './routes/_authenticated.navigation.$menuId'
@@ -40,6 +44,7 @@ import { Route as AuthenticatedBannersBannerIdRouteImport } from './routes/_auth
 import { Route as AuthenticatedAttributesNewRouteImport } from './routes/_authenticated.attributes.new'
 import { Route as AuthenticatedAttributesAttributeIdRouteImport } from './routes/_authenticated.attributes.$attributeId'
 import { Route as AuthenticatedProductsProductIdEditRouteImport } from './routes/_authenticated.products.$productId_.edit'
+import { Route as AuthenticatedPagesPageIdEditRouteImport } from './routes/_authenticated.pages.$pageId_.edit'
 import { Route as AuthenticatedNavigationMenuIdEditRouteImport } from './routes/_authenticated.navigation.$menuId_.edit'
 import { Route as AuthenticatedCustomersCustomerIdEditRouteImport } from './routes/_authenticated.customers.$customerId_.edit'
 import { Route as AuthenticatedCollectionsCollectionIdEditRouteImport } from './routes/_authenticated.collections.$collectionId_.edit'
@@ -78,6 +83,11 @@ const AuthenticatedProductsIndexRoute =
     path: '/products/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedPagesIndexRoute = AuthenticatedPagesIndexRouteImport.update({
+  id: '/pages/',
+  path: '/pages/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedOrdersIndexRoute =
   AuthenticatedOrdersIndexRouteImport.update({
     id: '/orders/',
@@ -90,6 +100,11 @@ const AuthenticatedNavigationIndexRoute =
     path: '/navigation/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedMediaIndexRoute = AuthenticatedMediaIndexRouteImport.update({
+  id: '/media/',
+  path: '/media/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedInventoryIndexRoute =
   AuthenticatedInventoryIndexRouteImport.update({
     id: '/inventory/',
@@ -142,6 +157,17 @@ const AuthenticatedProductsProductIdRoute =
   AuthenticatedProductsProductIdRouteImport.update({
     id: '/products/$productId',
     path: '/products/$productId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedPagesNewRoute = AuthenticatedPagesNewRouteImport.update({
+  id: '/pages/new',
+  path: '/pages/new',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedPagesPageIdRoute =
+  AuthenticatedPagesPageIdRouteImport.update({
+    id: '/pages/$pageId',
+    path: '/pages/$pageId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedOrdersOrderIdRoute =
@@ -227,6 +253,12 @@ const AuthenticatedProductsProductIdEditRoute =
     path: '/products/$productId/edit',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedPagesPageIdEditRoute =
+  AuthenticatedPagesPageIdEditRouteImport.update({
+    id: '/pages/$pageId_/edit',
+    path: '/pages/$pageId/edit',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedNavigationMenuIdEditRoute =
   AuthenticatedNavigationMenuIdEditRouteImport.update({
     id: '/navigation/$menuId_/edit',
@@ -281,6 +313,8 @@ export interface FileRoutesByFullPath {
   '/navigation/$menuId': typeof AuthenticatedNavigationMenuIdRoute
   '/navigation/new': typeof AuthenticatedNavigationNewRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
+  '/pages/$pageId': typeof AuthenticatedPagesPageIdRoute
+  '/pages/new': typeof AuthenticatedPagesNewRoute
   '/products/$productId': typeof AuthenticatedProductsProductIdRoute
   '/products/new': typeof AuthenticatedProductsNewRoute
   '/attributes/': typeof AuthenticatedAttributesIndexRoute
@@ -290,8 +324,10 @@ export interface FileRoutesByFullPath {
   '/customers/': typeof AuthenticatedCustomersIndexRoute
   '/fulfillments/': typeof AuthenticatedFulfillmentsIndexRoute
   '/inventory/': typeof AuthenticatedInventoryIndexRoute
+  '/media/': typeof AuthenticatedMediaIndexRoute
   '/navigation/': typeof AuthenticatedNavigationIndexRoute
   '/orders/': typeof AuthenticatedOrdersIndexRoute
+  '/pages/': typeof AuthenticatedPagesIndexRoute
   '/products/': typeof AuthenticatedProductsIndexRoute
   '/search-index-jobs/': typeof AuthenticatedSearchIndexJobsIndexRoute
   '/attributes/$attributeId/edit': typeof AuthenticatedAttributesAttributeIdEditRoute
@@ -300,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/collections/$collectionId/edit': typeof AuthenticatedCollectionsCollectionIdEditRoute
   '/customers/$customerId/edit': typeof AuthenticatedCustomersCustomerIdEditRoute
   '/navigation/$menuId/edit': typeof AuthenticatedNavigationMenuIdEditRoute
+  '/pages/$pageId/edit': typeof AuthenticatedPagesPageIdEditRoute
   '/products/$productId/edit': typeof AuthenticatedProductsProductIdEditRoute
 }
 export interface FileRoutesByTo {
@@ -319,6 +356,8 @@ export interface FileRoutesByTo {
   '/navigation/$menuId': typeof AuthenticatedNavigationMenuIdRoute
   '/navigation/new': typeof AuthenticatedNavigationNewRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
+  '/pages/$pageId': typeof AuthenticatedPagesPageIdRoute
+  '/pages/new': typeof AuthenticatedPagesNewRoute
   '/products/$productId': typeof AuthenticatedProductsProductIdRoute
   '/products/new': typeof AuthenticatedProductsNewRoute
   '/attributes': typeof AuthenticatedAttributesIndexRoute
@@ -328,8 +367,10 @@ export interface FileRoutesByTo {
   '/customers': typeof AuthenticatedCustomersIndexRoute
   '/fulfillments': typeof AuthenticatedFulfillmentsIndexRoute
   '/inventory': typeof AuthenticatedInventoryIndexRoute
+  '/media': typeof AuthenticatedMediaIndexRoute
   '/navigation': typeof AuthenticatedNavigationIndexRoute
   '/orders': typeof AuthenticatedOrdersIndexRoute
+  '/pages': typeof AuthenticatedPagesIndexRoute
   '/products': typeof AuthenticatedProductsIndexRoute
   '/search-index-jobs': typeof AuthenticatedSearchIndexJobsIndexRoute
   '/attributes/$attributeId/edit': typeof AuthenticatedAttributesAttributeIdEditRoute
@@ -338,6 +379,7 @@ export interface FileRoutesByTo {
   '/collections/$collectionId/edit': typeof AuthenticatedCollectionsCollectionIdEditRoute
   '/customers/$customerId/edit': typeof AuthenticatedCustomersCustomerIdEditRoute
   '/navigation/$menuId/edit': typeof AuthenticatedNavigationMenuIdEditRoute
+  '/pages/$pageId/edit': typeof AuthenticatedPagesPageIdEditRoute
   '/products/$productId/edit': typeof AuthenticatedProductsProductIdEditRoute
 }
 export interface FileRoutesById {
@@ -359,6 +401,8 @@ export interface FileRoutesById {
   '/_authenticated/navigation/$menuId': typeof AuthenticatedNavigationMenuIdRoute
   '/_authenticated/navigation/new': typeof AuthenticatedNavigationNewRoute
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
+  '/_authenticated/pages/$pageId': typeof AuthenticatedPagesPageIdRoute
+  '/_authenticated/pages/new': typeof AuthenticatedPagesNewRoute
   '/_authenticated/products/$productId': typeof AuthenticatedProductsProductIdRoute
   '/_authenticated/products/new': typeof AuthenticatedProductsNewRoute
   '/_authenticated/attributes/': typeof AuthenticatedAttributesIndexRoute
@@ -368,8 +412,10 @@ export interface FileRoutesById {
   '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
   '/_authenticated/fulfillments/': typeof AuthenticatedFulfillmentsIndexRoute
   '/_authenticated/inventory/': typeof AuthenticatedInventoryIndexRoute
+  '/_authenticated/media/': typeof AuthenticatedMediaIndexRoute
   '/_authenticated/navigation/': typeof AuthenticatedNavigationIndexRoute
   '/_authenticated/orders/': typeof AuthenticatedOrdersIndexRoute
+  '/_authenticated/pages/': typeof AuthenticatedPagesIndexRoute
   '/_authenticated/products/': typeof AuthenticatedProductsIndexRoute
   '/_authenticated/search-index-jobs/': typeof AuthenticatedSearchIndexJobsIndexRoute
   '/_authenticated/attributes/$attributeId_/edit': typeof AuthenticatedAttributesAttributeIdEditRoute
@@ -378,6 +424,7 @@ export interface FileRoutesById {
   '/_authenticated/collections/$collectionId_/edit': typeof AuthenticatedCollectionsCollectionIdEditRoute
   '/_authenticated/customers/$customerId_/edit': typeof AuthenticatedCustomersCustomerIdEditRoute
   '/_authenticated/navigation/$menuId_/edit': typeof AuthenticatedNavigationMenuIdEditRoute
+  '/_authenticated/pages/$pageId_/edit': typeof AuthenticatedPagesPageIdEditRoute
   '/_authenticated/products/$productId_/edit': typeof AuthenticatedProductsProductIdEditRoute
 }
 export interface FileRouteTypes {
@@ -399,6 +446,8 @@ export interface FileRouteTypes {
     | '/navigation/$menuId'
     | '/navigation/new'
     | '/orders/$orderId'
+    | '/pages/$pageId'
+    | '/pages/new'
     | '/products/$productId'
     | '/products/new'
     | '/attributes/'
@@ -408,8 +457,10 @@ export interface FileRouteTypes {
     | '/customers/'
     | '/fulfillments/'
     | '/inventory/'
+    | '/media/'
     | '/navigation/'
     | '/orders/'
+    | '/pages/'
     | '/products/'
     | '/search-index-jobs/'
     | '/attributes/$attributeId/edit'
@@ -418,6 +469,7 @@ export interface FileRouteTypes {
     | '/collections/$collectionId/edit'
     | '/customers/$customerId/edit'
     | '/navigation/$menuId/edit'
+    | '/pages/$pageId/edit'
     | '/products/$productId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -437,6 +489,8 @@ export interface FileRouteTypes {
     | '/navigation/$menuId'
     | '/navigation/new'
     | '/orders/$orderId'
+    | '/pages/$pageId'
+    | '/pages/new'
     | '/products/$productId'
     | '/products/new'
     | '/attributes'
@@ -446,8 +500,10 @@ export interface FileRouteTypes {
     | '/customers'
     | '/fulfillments'
     | '/inventory'
+    | '/media'
     | '/navigation'
     | '/orders'
+    | '/pages'
     | '/products'
     | '/search-index-jobs'
     | '/attributes/$attributeId/edit'
@@ -456,6 +512,7 @@ export interface FileRouteTypes {
     | '/collections/$collectionId/edit'
     | '/customers/$customerId/edit'
     | '/navigation/$menuId/edit'
+    | '/pages/$pageId/edit'
     | '/products/$productId/edit'
   id:
     | '__root__'
@@ -476,6 +533,8 @@ export interface FileRouteTypes {
     | '/_authenticated/navigation/$menuId'
     | '/_authenticated/navigation/new'
     | '/_authenticated/orders/$orderId'
+    | '/_authenticated/pages/$pageId'
+    | '/_authenticated/pages/new'
     | '/_authenticated/products/$productId'
     | '/_authenticated/products/new'
     | '/_authenticated/attributes/'
@@ -485,8 +544,10 @@ export interface FileRouteTypes {
     | '/_authenticated/customers/'
     | '/_authenticated/fulfillments/'
     | '/_authenticated/inventory/'
+    | '/_authenticated/media/'
     | '/_authenticated/navigation/'
     | '/_authenticated/orders/'
+    | '/_authenticated/pages/'
     | '/_authenticated/products/'
     | '/_authenticated/search-index-jobs/'
     | '/_authenticated/attributes/$attributeId_/edit'
@@ -495,6 +556,7 @@ export interface FileRouteTypes {
     | '/_authenticated/collections/$collectionId_/edit'
     | '/_authenticated/customers/$customerId_/edit'
     | '/_authenticated/navigation/$menuId_/edit'
+    | '/_authenticated/pages/$pageId_/edit'
     | '/_authenticated/products/$productId_/edit'
   fileRoutesById: FileRoutesById
 }
@@ -548,6 +610,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProductsIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/pages/': {
+      id: '/_authenticated/pages/'
+      path: '/pages'
+      fullPath: '/pages/'
+      preLoaderRoute: typeof AuthenticatedPagesIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/orders/': {
       id: '/_authenticated/orders/'
       path: '/orders'
@@ -560,6 +629,13 @@ declare module '@tanstack/react-router' {
       path: '/navigation'
       fullPath: '/navigation/'
       preLoaderRoute: typeof AuthenticatedNavigationIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/media/': {
+      id: '/_authenticated/media/'
+      path: '/media'
+      fullPath: '/media/'
+      preLoaderRoute: typeof AuthenticatedMediaIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/inventory/': {
@@ -623,6 +699,20 @@ declare module '@tanstack/react-router' {
       path: '/products/$productId'
       fullPath: '/products/$productId'
       preLoaderRoute: typeof AuthenticatedProductsProductIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/pages/new': {
+      id: '/_authenticated/pages/new'
+      path: '/pages/new'
+      fullPath: '/pages/new'
+      preLoaderRoute: typeof AuthenticatedPagesNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/pages/$pageId': {
+      id: '/_authenticated/pages/$pageId'
+      path: '/pages/$pageId'
+      fullPath: '/pages/$pageId'
+      preLoaderRoute: typeof AuthenticatedPagesPageIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/orders/$orderId': {
@@ -723,6 +813,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProductsProductIdEditRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/pages/$pageId_/edit': {
+      id: '/_authenticated/pages/$pageId_/edit'
+      path: '/pages/$pageId/edit'
+      fullPath: '/pages/$pageId/edit'
+      preLoaderRoute: typeof AuthenticatedPagesPageIdEditRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/navigation/$menuId_/edit': {
       id: '/_authenticated/navigation/$menuId_/edit'
       path: '/navigation/$menuId/edit'
@@ -783,6 +880,8 @@ interface AuthenticatedRouteChildren {
   AuthenticatedNavigationMenuIdRoute: typeof AuthenticatedNavigationMenuIdRoute
   AuthenticatedNavigationNewRoute: typeof AuthenticatedNavigationNewRoute
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
+  AuthenticatedPagesPageIdRoute: typeof AuthenticatedPagesPageIdRoute
+  AuthenticatedPagesNewRoute: typeof AuthenticatedPagesNewRoute
   AuthenticatedProductsProductIdRoute: typeof AuthenticatedProductsProductIdRoute
   AuthenticatedProductsNewRoute: typeof AuthenticatedProductsNewRoute
   AuthenticatedAttributesIndexRoute: typeof AuthenticatedAttributesIndexRoute
@@ -792,8 +891,10 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCustomersIndexRoute: typeof AuthenticatedCustomersIndexRoute
   AuthenticatedFulfillmentsIndexRoute: typeof AuthenticatedFulfillmentsIndexRoute
   AuthenticatedInventoryIndexRoute: typeof AuthenticatedInventoryIndexRoute
+  AuthenticatedMediaIndexRoute: typeof AuthenticatedMediaIndexRoute
   AuthenticatedNavigationIndexRoute: typeof AuthenticatedNavigationIndexRoute
   AuthenticatedOrdersIndexRoute: typeof AuthenticatedOrdersIndexRoute
+  AuthenticatedPagesIndexRoute: typeof AuthenticatedPagesIndexRoute
   AuthenticatedProductsIndexRoute: typeof AuthenticatedProductsIndexRoute
   AuthenticatedSearchIndexJobsIndexRoute: typeof AuthenticatedSearchIndexJobsIndexRoute
   AuthenticatedAttributesAttributeIdEditRoute: typeof AuthenticatedAttributesAttributeIdEditRoute
@@ -802,6 +903,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCollectionsCollectionIdEditRoute: typeof AuthenticatedCollectionsCollectionIdEditRoute
   AuthenticatedCustomersCustomerIdEditRoute: typeof AuthenticatedCustomersCustomerIdEditRoute
   AuthenticatedNavigationMenuIdEditRoute: typeof AuthenticatedNavigationMenuIdEditRoute
+  AuthenticatedPagesPageIdEditRoute: typeof AuthenticatedPagesPageIdEditRoute
   AuthenticatedProductsProductIdEditRoute: typeof AuthenticatedProductsProductIdEditRoute
 }
 
@@ -823,6 +925,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedNavigationMenuIdRoute: AuthenticatedNavigationMenuIdRoute,
   AuthenticatedNavigationNewRoute: AuthenticatedNavigationNewRoute,
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
+  AuthenticatedPagesPageIdRoute: AuthenticatedPagesPageIdRoute,
+  AuthenticatedPagesNewRoute: AuthenticatedPagesNewRoute,
   AuthenticatedProductsProductIdRoute: AuthenticatedProductsProductIdRoute,
   AuthenticatedProductsNewRoute: AuthenticatedProductsNewRoute,
   AuthenticatedAttributesIndexRoute: AuthenticatedAttributesIndexRoute,
@@ -832,8 +936,10 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedCustomersIndexRoute: AuthenticatedCustomersIndexRoute,
   AuthenticatedFulfillmentsIndexRoute: AuthenticatedFulfillmentsIndexRoute,
   AuthenticatedInventoryIndexRoute: AuthenticatedInventoryIndexRoute,
+  AuthenticatedMediaIndexRoute: AuthenticatedMediaIndexRoute,
   AuthenticatedNavigationIndexRoute: AuthenticatedNavigationIndexRoute,
   AuthenticatedOrdersIndexRoute: AuthenticatedOrdersIndexRoute,
+  AuthenticatedPagesIndexRoute: AuthenticatedPagesIndexRoute,
   AuthenticatedProductsIndexRoute: AuthenticatedProductsIndexRoute,
   AuthenticatedSearchIndexJobsIndexRoute:
     AuthenticatedSearchIndexJobsIndexRoute,
@@ -848,6 +954,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedCustomersCustomerIdEditRoute,
   AuthenticatedNavigationMenuIdEditRoute:
     AuthenticatedNavigationMenuIdEditRoute,
+  AuthenticatedPagesPageIdEditRoute: AuthenticatedPagesPageIdEditRoute,
   AuthenticatedProductsProductIdEditRoute:
     AuthenticatedProductsProductIdEditRoute,
 }

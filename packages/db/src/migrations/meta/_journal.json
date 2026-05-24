@@ -92,6 +92,13 @@
       "when": 1779497000000,
       "tag": "0011_broad_core_products",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1779500000000,
+      "tag": "0012_content",
+      "breakpoints": true
     }
   ]
 }

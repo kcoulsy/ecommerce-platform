@@ -1,0 +1,99 @@
+import { useState } from "react";
+import { ImageIcon, SearchIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { desktopFile, type MediaAsset, useMediaAssetsQuery } from "@/hooks/use-content";
+
+type MediaPickerProps = {
+  label?: string;
+  selectedId?: string | null;
+  onSelect: (asset: MediaAsset) => void;
+};
+
+export function MediaPicker({ label = "Select media", selectedId, onSelect }: MediaPickerProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const { data, status } = useMediaAssetsQuery(query);
+  const assets = data?.data ?? [];
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button type="button" size="sm" variant="outline" />}>{label}</DialogTrigger>
+      <DialogContent className="max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>Media Library</DialogTitle>
+          <DialogDescription>Select a reusable image or video.</DialogDescription>
+        </DialogHeader>
+        <div className="relative">
+          <SearchIcon className="pointer-events-none absolute left-2 top-2 size-4 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search media"
+            className="pl-8"
+          />
+        </div>
+        <div className="grid max-h-[440px] grid-cols-2 gap-3 overflow-y-auto md:grid-cols-4">
+          {status === "pending"
+            ? Array.from({ length: 8 }).map((_, index) => <Skeleton key={index} className="aspect-square" />)
+            : null}
+          {status === "success" && assets.length === 0 ? (
+            <p className="col-span-full py-8 text-center text-xs text-muted-foreground">No media assets found.</p>
+          ) : null}
+          {assets.map((asset) => (
+            <button
+              key={asset.id}
+              type="button"
+              onClick={() => {
+                onSelect(asset);
+                setOpen(false);
+              }}
+              className={[
+                "border bg-card p-2 text-left ring-1 ring-foreground/10 transition-colors hover:bg-accent",
+                selectedId === asset.id ? "border-primary" : "border-border",
+              ].join(" ")}
+            >
+              <MediaPreview asset={asset} />
+              <span className="mt-2 block truncate text-xs font-medium">{asset.title}</span>
+            </button>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function MediaPreview({ asset }: { asset: MediaAsset }) {
+  const file = desktopFile(asset);
+
+  if (!file) {
+    return (
+      <div className="flex aspect-square items-center justify-center bg-muted">
+        <ImageIcon className="size-5 text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (file.kind === "video") {
+    return (
+      <video
+        src={file.url}
+        className="aspect-square w-full object-cover"
+        muted
+        playsInline
+        preload="metadata"
+      />
+    );
+  }
+
+  return <img src={file.url} alt={asset.alt ?? asset.title} className="aspect-square w-full object-cover" />;
+}

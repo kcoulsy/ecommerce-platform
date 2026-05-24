@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 
 const databaseDirectory = resolve(tmpdir(), "ecommerce-platform-tests");
+const storageDirectory = resolve(databaseDirectory, "storage");
 export const databasePath = resolve(
   databaseDirectory,
   `ecommerce-product-routes-${crypto.randomUUID()}.sqlite`,
@@ -24,6 +25,8 @@ process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
 process.env.WORKER_POLL_INTERVAL_MS = "1000";
 process.env.CART_ABANDON_AFTER_MINUTES = "60";
 process.env.NODE_ENV = "test";
+process.env.MEDIA_STORAGE_DRIVER = "local";
+process.env.MEDIA_LOCAL_DIR = storageDirectory;
 
 function migrateDatabase() {
   const sqlite = new Database(databasePath);
@@ -77,6 +80,10 @@ async function seedUsers() {
 }
 
 async function clearDatabase() {
+  await db.delete(schema.contentBlocks);
+  await db.delete(schema.contentPages);
+  await db.delete(schema.mediaAssetFiles);
+  await db.delete(schema.mediaAssets);
   await db.delete(schema.orderEvents);
   await db.delete(schema.refundItems);
   await db.delete(schema.refunds);
