@@ -49,12 +49,21 @@ export async function createProduct(input: JsonBody) {
   const response = await jsonRequest("POST", "/v1/admin/products", input);
   expect(response.status).toBe(201);
 
-  return json<{ data: { id: string; slug: string; status: string } }>(response);
+  return json<{
+    data: { id: string; slug: string; status: string; variants: { id: string; sku: string }[] };
+  }>(response);
 }
 
 export async function createVariant(productId: string, input: JsonBody) {
   const response = await jsonRequest("POST", `/v1/admin/products/${productId}/variants`, input);
   expect(response.status).toBe(201);
 
-  return json<{ data: { variants: { id: string; sku: string }[] } }>(response);
+  const body = await json<{ data: { variants: { id: string; sku: string }[] } }>(response);
+  const sku = !Array.isArray(input) && typeof input.sku === "string" ? input.sku : null;
+
+  if (sku) {
+    body.data.variants.sort((a, b) => Number(b.sku === sku) - Number(a.sku === sku));
+  }
+
+  return body;
 }

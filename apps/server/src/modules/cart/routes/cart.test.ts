@@ -5,7 +5,6 @@ import {
   createAttribute,
   createAttributeOption,
   createProduct,
-  createVariant,
 } from "../../products/routes/test-helpers";
 
 beforeEach(resetTestDatabase);
@@ -192,6 +191,12 @@ describe("cart routes", () => {
 
   test("persists coupon and shipping estimate placeholders", async () => {
     const cartCookie = await getAnonymousCartCookie();
+    await jsonRequest("POST", "/v1/admin/promotions", {
+      name: "Welcome discount",
+      discountType: "fixed_amount",
+      discountValue: 100,
+      code: "WELCOME10",
+    });
 
     const coupon = await jsonRequest(
       "PUT",
@@ -223,7 +228,12 @@ describe("cart routes", () => {
     );
     expect(method.status).toBe(200);
     expect(await json(method)).toMatchObject({
-      data: { shippingMethod: { id: "standard", name: "Standard" }, shippingTotal: 0 },
+      data: {
+        shippingMethod: { id: "standard", name: "Standard" },
+        shippingTotal: 500,
+        taxTotal: 100,
+        total: 600,
+      },
     });
 
     const clear = await app.request("/v1/cart/coupon", {
@@ -251,21 +261,22 @@ async function createSellableVariant(input: {
     name: `Product ${input.sku ?? "SKU"}`,
     slug: input.slug ?? `product-${input.sku ?? "sku"}`.toLowerCase(),
     status: input.productStatus ?? "active",
-    attributeIds: [attribute.data.id],
-  });
-  const variant = await createVariant(product.data.id, {
-    sku: input.sku ?? "CART-SKU",
-    price: 2500,
-    currency: "USD",
-    inventoryPolicy: input.inventoryPolicy ?? "deny_when_out_of_stock",
-    attributes: [{ attributeId: attribute.data.id, optionId: option.data.id }],
-    inventory: {
-      quantityOnHand: input.quantityOnHand,
-      inventoryPolicy: input.inventoryPolicy ?? "deny_when_out_of_stock",
-    },
+    variants: [
+      {
+        sku: input.sku ?? "CART-SKU",
+        price: 2500,
+        currency: "USD",
+        inventoryPolicy: input.inventoryPolicy ?? "deny_when_out_of_stock",
+        attributes: [{ attributeId: attribute.data.id, optionId: option.data.id }],
+        inventory: {
+          quantityOnHand: input.quantityOnHand,
+          inventoryPolicy: input.inventoryPolicy ?? "deny_when_out_of_stock",
+        },
+      },
+    ],
   });
 
-  return variant.data.variants[0]!;
+  return product.data.variants[0]!;
 }
 
 async function getAnonymousCartCookie() {

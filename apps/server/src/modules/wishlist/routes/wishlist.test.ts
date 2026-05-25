@@ -210,7 +210,6 @@ async function createSellableVariant() {
     name: "Wishlist Product",
     slug: `wishlist-product-${crypto.randomUUID()}`,
     status: "active",
-    attributeIds: [attribute.data.id],
   });
   const variant = await createVariant(product.data.id, {
     sku: `WISH-${crypto.randomUUID()}`,

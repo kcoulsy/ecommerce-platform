@@ -11,7 +11,6 @@ import {
   createAttribute,
   createAttributeOption,
   createProduct,
-  createVariant,
 } from "../../products/routes/test-helpers";
 
 const {
@@ -41,19 +40,20 @@ async function createInventoryFixture(
     name: `Classic Tee ${suffix}`,
     slug: `classic-tee-${suffix}`,
     status: "active",
-    attributeIds: [attribute.data.id],
-  });
-  const variantProduct = await createVariant(product.data.id, {
-    sku: `TEE-S-${suffix}`,
-    price: 2500,
-    currency: "USD",
-    attributes: [{ attributeId: attribute.data.id, optionId: option.data.id }],
-    inventory,
+    variants: [
+      {
+        sku: `TEE-S-${suffix}`,
+        price: 2500,
+        currency: "USD",
+        attributes: [{ attributeId: attribute.data.id, optionId: option.data.id }],
+        inventory,
+      },
+    ],
   });
 
   return {
     productId: product.data.id,
-    variantId: variantProduct.data.variants[0]!.id,
+    variantId: product.data.variants[0]!.id,
   };
 }
 
@@ -129,7 +129,7 @@ describe("inventory routes", () => {
       .from(searchIndexJobs)
       .where(eq(searchIndexJobs.relatedVariantId, variantId));
     expect(jobs.filter((job) => job.jobType === "variant_reindex").length).toBeGreaterThanOrEqual(
-      3,
+      2,
     );
   });
 

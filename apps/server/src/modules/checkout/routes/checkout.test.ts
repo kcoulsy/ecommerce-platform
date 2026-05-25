@@ -6,7 +6,6 @@ import {
   createAttribute,
   createAttributeOption,
   createProduct,
-  createVariant,
 } from "../../products/routes/test-helpers";
 
 beforeEach(resetTestDatabase);
@@ -408,21 +407,22 @@ async function createSellableVariant(input: {
     name: `Product ${suffix}`,
     slug: input.slug ?? `product-${suffix}`.toLowerCase(),
     status: input.productStatus ?? "active",
-    attributeIds: [attribute.data.id],
-  });
-  const variant = await createVariant(product.data.id, {
-    sku: input.sku ?? `CHECKOUT-SKU-${suffix}`,
-    price: input.price ?? 2500,
-    currency: "USD",
-    inventoryPolicy: input.inventoryPolicy ?? "deny_when_out_of_stock",
-    attributes: [{ attributeId: attribute.data.id, optionId: option.data.id }],
-    inventory: {
-      quantityOnHand: input.quantityOnHand,
-      inventoryPolicy: input.inventoryPolicy ?? "deny_when_out_of_stock",
-    },
+    variants: [
+      {
+        sku: input.sku ?? `CHECKOUT-SKU-${suffix}`,
+        price: input.price ?? 2500,
+        currency: "USD",
+        inventoryPolicy: input.inventoryPolicy ?? "deny_when_out_of_stock",
+        attributes: [{ attributeId: attribute.data.id, optionId: option.data.id }],
+        inventory: {
+          quantityOnHand: input.quantityOnHand,
+          inventoryPolicy: input.inventoryPolicy ?? "deny_when_out_of_stock",
+        },
+      },
+    ],
   });
 
-  return { ...variant.data.variants[0]!, productId: product.data.id };
+  return { ...product.data.variants[0]!, productId: product.data.id };
 }
 
 const internalPaymentHeaders = {

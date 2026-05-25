@@ -237,7 +237,6 @@ async function createSellableVariant(input: { quantityOnHand: number; sku: strin
     name: `Fulfillment Product ${suffix}`,
     slug: `fulfillment-product-${suffix}`.toLowerCase(),
     status: "active",
-    attributeIds: [attribute.data.id],
   });
   const variant = await createVariant(product.data.id, {
     sku: input.sku,
