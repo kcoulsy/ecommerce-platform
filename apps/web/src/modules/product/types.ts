@@ -40,6 +40,25 @@ export type ApiVariant = {
   };
 };
 
+export type ApiProductAttributeValue = {
+  attribute: {
+    id: string;
+    name: string;
+    slug: string;
+    unit: string | null;
+  };
+  value: {
+    textValue: string | null;
+    numberValue: number | null;
+    booleanValue: boolean | null;
+    option: {
+      id: string;
+      name: string;
+      slug: string;
+    } | null;
+  };
+};
+
 export type ApiProduct = {
   id: string;
   name: string;
@@ -50,6 +69,7 @@ export type ApiProduct = {
   media: ApiProductMedia[];
   variants: ApiVariant[];
   categories: ApiCategory[];
+  attributeValues?: ApiProductAttributeValue[];
 };
 
 export type ProductListPayload = {

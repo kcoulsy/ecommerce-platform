@@ -7,6 +7,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { eq } from "drizzle-orm";
 import { forbidden, unauthorized } from "../../lib/api-error";
+import { linkMarketingContactToUser } from "../marketing/mutations";
 
 type SessionUser = {
   id?: string;
@@ -43,6 +44,17 @@ export function createAuth() {
     trustedOrigins: getAllowedOrigins(),
     emailAndPassword: {
       enabled: true,
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          async after(createdUser) {
+            if (createdUser.id && createdUser.email) {
+              await linkMarketingContactToUser(createdUser);
+            }
+          },
+        },
+      },
     },
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,

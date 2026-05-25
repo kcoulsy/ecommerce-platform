@@ -93,6 +93,29 @@ describe("product mappers", () => {
     });
   });
 
+  test("maps product attribute values into product detail specs", () => {
+    const product: ApiProduct = {
+      ...baseProduct,
+      attributeValues: [
+        {
+          attribute: { id: "attr_material", name: "Material", slug: "material", unit: null },
+          value: { textValue: "Cotton fleece", numberValue: null, booleanValue: null, option: null },
+        },
+        {
+          attribute: { id: "attr_width", name: "Width", slug: "width", unit: "cm" },
+          value: { textValue: null, numberValue: 45.5, booleanValue: null, option: null },
+        },
+      ],
+    };
+
+    expect(mapProductInformationProduct(product)).toMatchObject({
+      specs: [
+        { label: "Material", value: "Cotton fleece" },
+        { label: "Width", value: "45.5 cm" },
+      ],
+    });
+  });
+
   test("resolves selected option labels to an active variant", () => {
     const product: ApiProduct = {
       ...baseProduct,

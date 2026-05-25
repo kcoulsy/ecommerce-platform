@@ -30,6 +30,7 @@ export function mapProductInformationProduct(
     sizes: optionsForAttribute(product, "size"),
     stock,
     shipping: product.categories.length > 0 ? "Delivery options calculated at checkout" : undefined,
+    specs: specsForProduct(product),
   };
 }
 
@@ -123,4 +124,34 @@ function stockForDisplayVariant(product: ApiProduct) {
   if (!inventory) return undefined;
 
   return Math.max(0, inventory.quantityOnHand - inventory.quantityReserved);
+}
+
+function specsForProduct(product: ApiProduct) {
+  const specs =
+    product.attributeValues
+      ?.map((item) => {
+        const value = attributeValueLabel(item);
+        if (!value) return null;
+
+        return {
+          label: item.attribute.name,
+          value,
+        };
+      })
+      .filter((spec): spec is { label: string; value: string } => spec !== null) ?? [];
+
+  return specs.length > 0 ? specs : undefined;
+}
+
+function attributeValueLabel(item: NonNullable<ApiProduct["attributeValues"]>[number]) {
+  if (item.value.option) return item.value.option.name;
+  if (item.value.textValue) return item.value.textValue;
+  if (item.value.numberValue !== null && item.value.numberValue !== undefined) {
+    return `${item.value.numberValue}${item.attribute.unit ? ` ${item.attribute.unit}` : ""}`;
+  }
+  if (item.value.booleanValue !== null && item.value.booleanValue !== undefined) {
+    return item.value.booleanValue ? "Yes" : "No";
+  }
+
+  return null;
 }

@@ -46,6 +46,7 @@ import { Route as AuthenticatedAttributesAttributeIdRouteImport } from './routes
 import { Route as AuthenticatedProductsProductIdEditRouteImport } from './routes/_authenticated/products/$productId_/edit'
 import { Route as AuthenticatedPagesPageIdEditRouteImport } from './routes/_authenticated/pages/$pageId_/edit'
 import { Route as AuthenticatedNavigationMenuIdEditRouteImport } from './routes/_authenticated/navigation/$menuId_/edit'
+import { Route as AuthenticatedCustomersContactContactIdRouteImport } from './routes/_authenticated/customers/contact/$contactId'
 import { Route as AuthenticatedCustomersCustomerIdEditRouteImport } from './routes/_authenticated/customers/$customerId_/edit'
 import { Route as AuthenticatedCollectionsCollectionIdEditRouteImport } from './routes/_authenticated/collections/$collectionId_/edit'
 import { Route as AuthenticatedCategoriesCategoryIdEditRouteImport } from './routes/_authenticated/categories/$categoryId_/edit'
@@ -265,6 +266,12 @@ const AuthenticatedNavigationMenuIdEditRoute =
     path: '/navigation/$menuId/edit',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedCustomersContactContactIdRoute =
+  AuthenticatedCustomersContactContactIdRouteImport.update({
+    id: '/customers/contact/$contactId',
+    path: '/customers/contact/$contactId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedCustomersCustomerIdEditRoute =
   AuthenticatedCustomersCustomerIdEditRouteImport.update({
     id: '/customers/$customerId_/edit',
@@ -335,6 +342,7 @@ export interface FileRoutesByFullPath {
   '/categories/$categoryId/edit': typeof AuthenticatedCategoriesCategoryIdEditRoute
   '/collections/$collectionId/edit': typeof AuthenticatedCollectionsCollectionIdEditRoute
   '/customers/$customerId/edit': typeof AuthenticatedCustomersCustomerIdEditRoute
+  '/customers/contact/$contactId': typeof AuthenticatedCustomersContactContactIdRoute
   '/navigation/$menuId/edit': typeof AuthenticatedNavigationMenuIdEditRoute
   '/pages/$pageId/edit': typeof AuthenticatedPagesPageIdEditRoute
   '/products/$productId/edit': typeof AuthenticatedProductsProductIdEditRoute
@@ -378,6 +386,7 @@ export interface FileRoutesByTo {
   '/categories/$categoryId/edit': typeof AuthenticatedCategoriesCategoryIdEditRoute
   '/collections/$collectionId/edit': typeof AuthenticatedCollectionsCollectionIdEditRoute
   '/customers/$customerId/edit': typeof AuthenticatedCustomersCustomerIdEditRoute
+  '/customers/contact/$contactId': typeof AuthenticatedCustomersContactContactIdRoute
   '/navigation/$menuId/edit': typeof AuthenticatedNavigationMenuIdEditRoute
   '/pages/$pageId/edit': typeof AuthenticatedPagesPageIdEditRoute
   '/products/$productId/edit': typeof AuthenticatedProductsProductIdEditRoute
@@ -423,6 +432,7 @@ export interface FileRoutesById {
   '/_authenticated/categories/$categoryId_/edit': typeof AuthenticatedCategoriesCategoryIdEditRoute
   '/_authenticated/collections/$collectionId_/edit': typeof AuthenticatedCollectionsCollectionIdEditRoute
   '/_authenticated/customers/$customerId_/edit': typeof AuthenticatedCustomersCustomerIdEditRoute
+  '/_authenticated/customers/contact/$contactId': typeof AuthenticatedCustomersContactContactIdRoute
   '/_authenticated/navigation/$menuId_/edit': typeof AuthenticatedNavigationMenuIdEditRoute
   '/_authenticated/pages/$pageId_/edit': typeof AuthenticatedPagesPageIdEditRoute
   '/_authenticated/products/$productId_/edit': typeof AuthenticatedProductsProductIdEditRoute
@@ -468,6 +478,7 @@ export interface FileRouteTypes {
     | '/categories/$categoryId/edit'
     | '/collections/$collectionId/edit'
     | '/customers/$customerId/edit'
+    | '/customers/contact/$contactId'
     | '/navigation/$menuId/edit'
     | '/pages/$pageId/edit'
     | '/products/$productId/edit'
@@ -511,6 +522,7 @@ export interface FileRouteTypes {
     | '/categories/$categoryId/edit'
     | '/collections/$collectionId/edit'
     | '/customers/$customerId/edit'
+    | '/customers/contact/$contactId'
     | '/navigation/$menuId/edit'
     | '/pages/$pageId/edit'
     | '/products/$productId/edit'
@@ -555,6 +567,7 @@ export interface FileRouteTypes {
     | '/_authenticated/categories/$categoryId_/edit'
     | '/_authenticated/collections/$collectionId_/edit'
     | '/_authenticated/customers/$customerId_/edit'
+    | '/_authenticated/customers/contact/$contactId'
     | '/_authenticated/navigation/$menuId_/edit'
     | '/_authenticated/pages/$pageId_/edit'
     | '/_authenticated/products/$productId_/edit'
@@ -827,6 +840,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNavigationMenuIdEditRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/customers/contact/$contactId': {
+      id: '/_authenticated/customers/contact/$contactId'
+      path: '/customers/contact/$contactId'
+      fullPath: '/customers/contact/$contactId'
+      preLoaderRoute: typeof AuthenticatedCustomersContactContactIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/customers/$customerId_/edit': {
       id: '/_authenticated/customers/$customerId_/edit'
       path: '/customers/$customerId/edit'
@@ -902,6 +922,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCategoriesCategoryIdEditRoute: typeof AuthenticatedCategoriesCategoryIdEditRoute
   AuthenticatedCollectionsCollectionIdEditRoute: typeof AuthenticatedCollectionsCollectionIdEditRoute
   AuthenticatedCustomersCustomerIdEditRoute: typeof AuthenticatedCustomersCustomerIdEditRoute
+  AuthenticatedCustomersContactContactIdRoute: typeof AuthenticatedCustomersContactContactIdRoute
   AuthenticatedNavigationMenuIdEditRoute: typeof AuthenticatedNavigationMenuIdEditRoute
   AuthenticatedPagesPageIdEditRoute: typeof AuthenticatedPagesPageIdEditRoute
   AuthenticatedProductsProductIdEditRoute: typeof AuthenticatedProductsProductIdEditRoute
@@ -952,6 +973,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedCollectionsCollectionIdEditRoute,
   AuthenticatedCustomersCustomerIdEditRoute:
     AuthenticatedCustomersCustomerIdEditRoute,
+  AuthenticatedCustomersContactContactIdRoute:
+    AuthenticatedCustomersContactContactIdRoute,
   AuthenticatedNavigationMenuIdEditRoute:
     AuthenticatedNavigationMenuIdEditRoute,
   AuthenticatedPagesPageIdEditRoute: AuthenticatedPagesPageIdEditRoute,

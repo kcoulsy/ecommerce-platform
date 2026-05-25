@@ -8,6 +8,6 @@ export function useCategory(slug: string) {
   return useQuery({
     queryKey: ["storefront", "categories", slug],
     queryFn: async () => apiGet<CategoryPayload>(`/v1/categories/${slug}`),
-    enabled: Boolean(slug) && slug !== "all",
+    enabled: Boolean(slug) && slug !== "all" && slug !== "new",
   });
 }

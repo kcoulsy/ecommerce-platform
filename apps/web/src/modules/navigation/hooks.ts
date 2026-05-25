@@ -4,7 +4,21 @@ import { footerNavigationQueryOptions, headerNavigationQueryOptions } from "./qu
 import type { StorefrontNavigationItem } from "./types";
 
 export const fallbackNavigation: StorefrontNavigationItem[] = [
-  { id: "all", label: "All Products", url: "/category/all", groups: [] },
+  {
+    id: "shop",
+    label: "Shop",
+    url: "/category/all",
+    groups: [
+      {
+        id: "featured",
+        title: "Featured",
+        links: [
+          { id: "view-all", label: "View All", url: "/category/all" },
+          { id: "view-new", label: "View New", url: "/category/new" },
+        ],
+      },
+    ],
+  },
   { id: "furniture", label: "Furniture", url: "/category/furniture", groups: [] },
   { id: "lighting", label: "Lighting", url: "/category/lighting", groups: [] },
   { id: "textiles", label: "Textiles", url: "/category/textiles", groups: [] },

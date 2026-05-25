@@ -1,3 +1,4 @@
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "../primitives/button";
 import { Input } from "../primitives/input";
 
@@ -10,6 +11,9 @@ export interface FooterProps {
   brand?: string;
   description?: string;
   linkGroups?: FooterLinkGroup[];
+  newsletterStatus?: "idle" | "loading" | "success" | "error";
+  newsletterMessage?: string | null;
+  onNewsletterSubmit?: (email: string) => Promise<void> | void;
 }
 
 const defaultLinkGroups: FooterLinkGroup[] = [
@@ -46,7 +50,29 @@ export function Footer({
   brand = "MAISON",
   description = "Thoughtfully curated home goods and lifestyle products. Quality craftsmanship meets modern aesthetics.",
   linkGroups = defaultLinkGroups,
+  newsletterStatus = "idle",
+  newsletterMessage = null,
+  onNewsletterSubmit,
 }: FooterProps) {
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const isNewsletterLoading = newsletterStatus === "loading";
+
+  useEffect(() => {
+    if (newsletterStatus === "success") {
+      setNewsletterEmail("");
+    }
+  }, [newsletterStatus]);
+
+  async function handleNewsletterSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!onNewsletterSubmit || isNewsletterLoading) {
+      return;
+    }
+
+    await onNewsletterSubmit(newsletterEmail);
+  }
+
   return (
     <footer className="border-t border-border bg-secondary/50">
       <div className="mx-auto max-w-7xl px-4 py-16 lg:px-8">
@@ -58,10 +84,31 @@ export function Footer({
             <p className="mt-4 max-w-sm text-muted-foreground">{description}</p>
             <div className="mt-6">
               <p className="mb-2 text-sm font-medium">Subscribe to our newsletter</p>
-              <form className="flex gap-2">
-                <Input type="email" placeholder="Enter your email" className="max-w-xs" />
-                <Button type="submit">Subscribe</Button>
+              <form className="flex flex-col gap-2 sm:flex-row" onSubmit={handleNewsletterSubmit}>
+                <Input
+                  type="email"
+                  placeholder="Enter your email"
+                  className="max-w-xs"
+                  value={newsletterEmail}
+                  disabled={isNewsletterLoading}
+                  onChange={(event) => setNewsletterEmail(event.target.value)}
+                  required
+                />
+                <Button type="submit" disabled={isNewsletterLoading || !onNewsletterSubmit}>
+                  {isNewsletterLoading ? "Subscribing..." : "Subscribe"}
+                </Button>
               </form>
+              {newsletterMessage && (
+                <p
+                  className={
+                    newsletterStatus === "error"
+                      ? "mt-2 text-sm text-destructive"
+                      : "mt-2 text-sm text-muted-foreground"
+                  }
+                >
+                  {newsletterMessage}
+                </p>
+              )}
             </div>
           </div>
 

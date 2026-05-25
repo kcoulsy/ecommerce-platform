@@ -12,16 +12,16 @@ export function CategoryPage({ slug }: { slug: string }) {
   const search = useSearch({ strict: false }) as { q?: string };
   const categoryQuery = useCategory(slug);
   const productsQuery = useProducts({
-    category: slug === "all" ? undefined : slug,
+    category: slug === "all" || slug === "new" ? undefined : slug,
     q: search.q,
     limit: 24,
   });
 
-  if ((slug !== "all" && categoryQuery.isPending) || productsQuery.isPending) {
+  if ((slug !== "all" && slug !== "new" && categoryQuery.isPending) || productsQuery.isPending) {
     return <PageLoadingState />;
   }
 
-  if ((slug !== "all" && categoryQuery.isError) || productsQuery.isError) {
+  if ((slug !== "all" && slug !== "new" && categoryQuery.isError) || productsQuery.isError) {
     return (
       <ErrorState
         title="Category unavailable"
@@ -32,10 +32,12 @@ export function CategoryPage({ slug }: { slug: string }) {
   }
 
   const category = categoryQuery.data?.data;
-  const title = slug === "all" ? "All Products" : category?.name ?? "Products";
+  const title = slug === "all" ? "All Products" : slug === "new" ? "New Arrivals" : category?.name ?? "Products";
   const description =
     slug === "all"
       ? "Browse the full catalogue."
+      : slug === "new"
+        ? "Freshly added products, sorted by newest first."
       : category?.seoDescription ?? "Browse products in this category.";
   const products = productsQuery.data?.pages.flatMap((page) => page.data).map(mapProductCardProduct) ?? [];
 

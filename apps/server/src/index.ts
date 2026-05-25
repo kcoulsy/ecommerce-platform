@@ -11,6 +11,7 @@ import { localStorageResponse } from "./modules/content/storage";
 import { customerRoutes } from "./modules/customers";
 import { fulfillmentRoutes } from "./modules/fulfillments";
 import { inventoryRoutes } from "./modules/inventory";
+import { marketingRoutes } from "./modules/marketing/routes";
 import { navigationRoutes } from "./modules/navigation";
 import { orderRoutes } from "./modules/orders";
 import { paymentRoutes } from "./modules/payments";
@@ -44,6 +45,7 @@ const routes = app
   .route("/v1", promotionRoutes)
   .route("/v1", bannerRoutes)
   .route("/v1", inventoryRoutes)
+  .route("/v1", marketingRoutes)
   .route("/v1", customerRoutes)
   .route("/v1", cartRoutes)
   .route("/v1", checkoutRoutes)

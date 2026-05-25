@@ -57,7 +57,7 @@ const navGroups = [
   },
   {
     title: "People",
-    items: [{ to: "/customers", label: "Customers", icon: UsersIcon }],
+    items: [{ to: "/customers", label: "CRM Contacts", icon: UsersIcon }],
   },
   {
     title: "Inventory",
