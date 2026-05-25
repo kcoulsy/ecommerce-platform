@@ -1,15 +1,27 @@
+import { CartProvider } from "@ecommerce-platform/design-system/components/cart-provider";
 import { Toaster } from "@ecommerce-platform/ui/components/sonner";
+import type { QueryClient } from "@tanstack/react-query";
 import { HeadContent, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 
-import Header from "@/components/header";
 import { ThemeProvider } from "@/components/theme-provider";
+import { StorefrontFooter } from "@/modules/navigation/components/storefront-footer";
+import { StorefrontHeader } from "@/modules/navigation/components/storefront-header";
+import { footerNavigationQueryOptions, headerNavigationQueryOptions } from "@/modules/navigation/queries";
 
 import "../index.css";
 
-export type RouterAppContext = Record<string, never>;
+export type RouterAppContext = {
+  queryClient: QueryClient;
+};
 
 export const Route = createRootRouteWithContext<RouterAppContext>()({
+  beforeLoad: async ({ context }) => {
+    await Promise.allSettled([
+      context.queryClient.ensureQueryData(headerNavigationQueryOptions),
+      context.queryClient.ensureQueryData(footerNavigationQueryOptions),
+    ]);
+  },
   component: RootComponent,
   head: () => ({
     meta: [
@@ -36,14 +48,17 @@ function RootComponent() {
       <HeadContent />
       <ThemeProvider
         attribute="class"
-        defaultTheme="dark"
+        defaultTheme="light"
         disableTransitionOnChange
-        storageKey="vite-ui-theme"
+        storageKey="storefront-theme"
       >
-        <div className="grid grid-rows-[auto_1fr] h-svh">
-          <Header />
-          <Outlet />
-        </div>
+        <CartProvider>
+          <div className="grid min-h-svh grid-rows-[auto_1fr_auto]">
+            <StorefrontHeader />
+            <Outlet />
+            <StorefrontFooter />
+          </div>
+        </CartProvider>
         <Toaster richColors />
       </ThemeProvider>
       <TanStackRouterDevtools position="bottom-left" />

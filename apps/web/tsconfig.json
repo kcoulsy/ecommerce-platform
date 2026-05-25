@@ -11,6 +11,7 @@
     "rootDirs": ["."],
     "paths": {
       "@/*": ["./src/*"],
+      "@ecommerce-platform/design-system/*": ["../../packages/design-system/src/*"],
       "@ecommerce-platform/ui/*": ["../../packages/ui/src/*"]
     }
   }

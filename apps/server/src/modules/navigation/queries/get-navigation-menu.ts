@@ -52,6 +52,28 @@ export async function getNavigationMenuByHandle(
   return hydrateNavigationMenu(menu, options);
 }
 
+export async function getNavigationMenuByLocation(
+  location: "header" | "footer",
+  options: { storefrontOnly?: boolean } = {},
+) {
+  const [menu] = await db
+    .select()
+    .from(navigationMenus)
+    .where(
+      options.storefrontOnly
+        ? and(eq(navigationMenus.location, location), eq(navigationMenus.active, true))
+        : eq(navigationMenus.location, location),
+    )
+    .orderBy(asc(navigationMenus.updatedAt), asc(navigationMenus.handle))
+    .limit(1);
+
+  if (!menu) {
+    throw notFound("NAVIGATION_MENU_NOT_FOUND", "Navigation menu not found");
+  }
+
+  return hydrateNavigationMenu(menu, options);
+}
+
 export async function hydrateNavigationMenu(
   menu: typeof navigationMenus.$inferSelect,
   options: { storefrontOnly?: boolean } = {},

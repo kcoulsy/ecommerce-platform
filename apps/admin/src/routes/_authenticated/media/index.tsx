@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import type * as React from "react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { MediaPreview } from "@/components/media-picker";
+import { MediaPreview, UploadMediaForm } from "@/components/media-picker";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -24,7 +23,6 @@ import {
   useDeleteMediaAssetMutation,
   useMediaAssetsQuery,
   useUpdateMediaAssetMutation,
-  useUploadMediaAssetMutation,
 } from "@/hooks/use-content";
 
 export const Route = createFileRoute("/_authenticated/media/")({
@@ -66,32 +64,6 @@ function MediaPage() {
 
 function UploadMediaDialog() {
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [alt, setAlt] = useState("");
-  const [desktop, setDesktop] = useState<File | null>(null);
-  const [mobile, setMobile] = useState<File | null>(null);
-  const upload = useUploadMediaAssetMutation();
-
-  async function handleUpload() {
-    if (!desktop) {
-      toast.error("Desktop media is required");
-      return;
-    }
-
-    const formData = new FormData();
-    formData.set("title", title);
-    formData.set("alt", alt);
-    formData.set("desktop", desktop);
-    if (mobile) formData.set("mobile", mobile);
-
-    await upload.mutateAsync(formData);
-    toast.success("Media uploaded");
-    setTitle("");
-    setAlt("");
-    setDesktop(null);
-    setMobile(null);
-    setOpen(false);
-  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -101,20 +73,7 @@ function UploadMediaDialog() {
           <DialogTitle>Upload Media</DialogTitle>
           <DialogDescription>Upload a desktop file and optional mobile variant.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
-          <TextField id="media-title" label="Title" value={title} onChange={(event) => setTitle(event.target.value)} />
-          <TextField id="media-alt" label="Alt Text" value={alt} onChange={(event) => setAlt(event.target.value)} />
-          <FileField id="desktop-file" label="Desktop File" onChange={setDesktop} />
-          <FileField id="mobile-file" label="Mobile File" onChange={setMobile} />
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>
-            Cancel
-          </Button>
-          <Button onClick={handleUpload} disabled={upload.isPending}>
-            {upload.isPending ? "Uploading..." : "Upload"}
-          </Button>
-        </DialogFooter>
+        <UploadMediaForm onCancel={() => setOpen(false)} onUploaded={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -140,8 +99,8 @@ function MediaAssetCard({ asset }: { asset: MediaAsset }) {
       </div>
       {editing ? (
         <div className="space-y-2">
-          <TextField id={`${asset.id}-title`} label="Title" value={title} onChange={(event) => setTitle(event.target.value)} />
-          <TextField id={`${asset.id}-alt`} label="Alt Text" value={alt} onChange={(event) => setAlt(event.target.value)} />
+          <InputField id={`${asset.id}-title`} label="Title" value={title} onChange={(event) => setTitle(event.target.value)} />
+          <InputField id={`${asset.id}-alt`} label="Alt Text" value={alt} onChange={(event) => setAlt(event.target.value)} />
           <div className="flex gap-2">
             <Button
               size="sm"
@@ -189,26 +148,12 @@ function MediaAssetCard({ asset }: { asset: MediaAsset }) {
   );
 }
 
-function TextField(props: React.ComponentProps<typeof Input> & { id: string; label: string }) {
+function InputField(props: React.ComponentProps<"input"> & { id: string; label: string }) {
   const { id, label, ...inputProps } = props;
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
       <Input id={id} {...inputProps} />
-    </div>
-  );
-}
-
-function FileField({ id, label, onChange }: { id: string; label: string; onChange: (file: File | null) => void }) {
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        type="file"
-        accept="image/*,video/*"
-        onChange={(event) => onChange(event.target.files?.[0] ?? null)}
-      />
     </div>
   );
 }

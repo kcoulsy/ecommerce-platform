@@ -6,7 +6,7 @@ import type {
   NavigationMenuView,
 } from "../types";
 
-type NavigationLinkResponse = {
+export type NavigationLinkResponse = {
   id: string;
   menuId: string;
   groupId: string | null;
@@ -21,7 +21,7 @@ type NavigationLinkResponse = {
   updatedAt: string;
 };
 
-type NavigationGroupResponse = {
+export type NavigationGroupResponse = {
   id: string;
   menuId: string;
   parentLinkId: string | null;
@@ -32,6 +32,8 @@ type NavigationGroupResponse = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type NavigationMenuResponse = ReturnType<typeof mapNavigationMenu>;
 
 export function mapNavigationMenu(menu: NavigationMenuView) {
   return {

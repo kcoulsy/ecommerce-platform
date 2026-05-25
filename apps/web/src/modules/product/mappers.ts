@@ -1,0 +1,84 @@
+import type { ProductCardProduct } from "@ecommerce-platform/design-system/components/product-card";
+import type { ProductInformationProps } from "@ecommerce-platform/design-system/components/product-information";
+
+import type { ApiProduct, ApiVariant } from "./types";
+
+export function mapProductCardProduct(product: ApiProduct): ProductCardProduct {
+  const variant = displayVariant(product);
+
+  return {
+    id: product.slug || product.id,
+    name: product.name,
+    category: product.categories[0]?.name ?? "Products",
+    price: centsToDisplay(variant?.price),
+    originalPrice: centsToOptionalDisplay(variant?.compareAtPrice),
+    images: productImages(product, variant),
+    new: false,
+  };
+}
+
+export function mapProductInformationProduct(
+  product: ApiProduct,
+): ProductInformationProps["product"] {
+  const card = mapProductCardProduct(product);
+  const stock = stockForDisplayVariant(product);
+
+  return {
+    ...card,
+    description: product.description ?? "",
+    colors: optionsForAttribute(product, "color"),
+    sizes: optionsForAttribute(product, "size"),
+    stock,
+    shipping: product.categories.length > 0 ? "Delivery options calculated at checkout" : undefined,
+  };
+}
+
+export function centsToDisplay(value: number | null | undefined) {
+  return (value ?? 0) / 100;
+}
+
+function centsToOptionalDisplay(value: number | null | undefined) {
+  return value === null || value === undefined ? undefined : centsToDisplay(value);
+}
+
+function displayVariant(product: ApiProduct) {
+  return (
+    product.variants.find((variant) => variant.active && variant.isDefault) ??
+    product.variants.find((variant) => variant.active) ??
+    product.variants[0] ??
+    null
+  );
+}
+
+function productImages(product: ApiProduct, variant: ApiVariant | null) {
+  const mediaUrls = product.media
+    .slice()
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((media) => media.url);
+
+  return mediaUrls.length > 0 ? mediaUrls : variant?.mediaUrl ? [variant.mediaUrl] : [];
+}
+
+function optionsForAttribute(product: ApiProduct, slug: string) {
+  const options = new Map<string, string>();
+
+  for (const variant of product.variants) {
+    if (!variant.active) continue;
+
+    for (const item of variant.attributes) {
+      if (item.attribute.slug.toLowerCase() === slug) {
+        options.set(item.option.id, item.option.name);
+      }
+    }
+  }
+
+  return options.size > 0 ? [...options.values()] : undefined;
+}
+
+function stockForDisplayVariant(product: ApiProduct) {
+  const variant = displayVariant(product);
+  const inventory = variant?.inventory;
+  if (!inventory) return undefined;
+
+  return Math.max(0, inventory.quantityOnHand - inventory.quantityReserved);
+}

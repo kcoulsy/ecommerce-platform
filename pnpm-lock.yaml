@@ -246,6 +246,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@ecommerce-platform/design-system':
+        specifier: workspace:*
+        version: link:../../packages/design-system
       '@ecommerce-platform/env':
         specifier: workspace:*
         version: link:../../packages/env
@@ -261,6 +264,9 @@ importers:
       '@tanstack/react-form':
         specifier: ^1.28.0
         version: 1.32.0(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+      '@tanstack/react-query':
+        specifier: ^5.100.13
+        version: 5.100.13(react@19.2.6)
       '@tanstack/react-router':
         specifier: ^1.168.22
         version: 1.170.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)

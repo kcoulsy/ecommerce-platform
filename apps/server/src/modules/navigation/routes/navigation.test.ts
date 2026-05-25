@@ -110,11 +110,34 @@ describe("navigation routes", () => {
             groups: [
               {
                 title: "Categories",
-                links: [{ label: "Shirts", targetType: "category" }],
+                links: [{ label: "Shirts", targetType: "category", targetId: "shirts" }],
               },
             ],
           },
         ],
+      },
+    });
+  });
+
+  test("reads storefront navigation by header location when handle differs", async () => {
+    const menu = await createNavigationMenu({
+      handle: "main-menu",
+      location: "header",
+      title: "Main Menu",
+    });
+
+    const replace = await jsonRequest("PUT", `/v1/admin/navigation/${menu.data.id}/structure`, {
+      links: [{ label: "New Arrivals", url: "/new", sortOrder: 1 }],
+    });
+    expect(replace.status).toBe(200);
+
+    const storefront = await app.request("/v1/navigation/header");
+    expect(storefront.status).toBe(200);
+    expect(await json(storefront)).toMatchObject({
+      data: {
+        handle: "main-menu",
+        location: "header",
+        links: [{ label: "New Arrivals", url: "/new" }],
       },
     });
   });

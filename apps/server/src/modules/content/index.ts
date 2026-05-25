@@ -4,7 +4,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { and, asc, desc, eq, inArray, like, ne, or, type SQL } from "drizzle-orm";
 import { conflict, notFound, validationError } from "../../lib/api-error";
 import { requireAdmin } from "../../middleware/admin";
-import { createMediaStorage } from "./storage";
+import { createMediaStorage, publicMediaUrl } from "./storage";
 import {
   createContentPageSchema,
   listContentPagesQuerySchema,
@@ -592,7 +592,7 @@ function mapMediaAsset(asset: MediaAssetRow, files: MediaAssetFileRow[]) {
       id: file.id,
       role: file.role,
       kind: file.kind,
-      url: file.url,
+      url: publicMediaUrl(file.url),
       storageKey: file.storageKey,
       mimeType: file.mimeType,
       byteSize: file.byteSize,

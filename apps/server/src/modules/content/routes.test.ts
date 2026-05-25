@@ -25,7 +25,7 @@ describe("content routes", () => {
     );
     expect(uploadBody.data.title).toBe("Hero Image");
     expect(uploadBody.data.files[0]?.kind).toBe("image");
-    expect(uploadBody.data.files[0]?.url).toStartWith("/storage/media/");
+    expect(uploadBody.data.files[0]?.url).toStartWith("http://localhost:3000/storage/media/");
 
     const listResponse = await app.request("/v1/admin/media-assets", { headers: adminHeaders });
     const listBody = await json<{ data: Array<{ id: string }> }>(listResponse);

@@ -60,6 +60,13 @@ export function createLocalMediaStorage(root = getMediaLocalDirectory()): MediaS
   };
 }
 
+export function publicMediaUrl(url: string) {
+  if (/^[a-z][a-z\d+.-]*:\/\//i.test(url)) return url;
+  if (!url.startsWith("/storage/")) return url;
+
+  return new URL(url, env.MEDIA_PUBLIC_URL ?? env.BETTER_AUTH_URL).toString();
+}
+
 export function createS3MediaStorage(): MediaStorage {
   const bucket = requiredEnv(env.S3_BUCKET, "S3_BUCKET");
   const endpoint = requiredEnv(env.S3_ENDPOINT, "S3_ENDPOINT");

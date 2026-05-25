@@ -1,24 +1,61 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Minus, Plus, X } from "lucide-react";
 
 import { Button } from "../primitives/button";
 import { useCart } from "./cart-provider";
 
+const CART_DRAWER_ANIMATION_MS = 200;
+
 export function CartDrawer() {
   const { items, removeItem, updateQuantity, total, isOpen, setIsOpen } = useCart();
+  const [shouldRender, setShouldRender] = useState(isOpen);
+  const [isAnimatingOpen, setIsAnimatingOpen] = useState(false);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (isOpen) {
+      setShouldRender(true);
+      return;
+    }
+
+    setIsAnimatingOpen(false);
+    const timeout = window.setTimeout(() => setShouldRender(false), CART_DRAWER_ANIMATION_MS);
+
+    return () => window.clearTimeout(timeout);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!shouldRender || !isOpen) return;
+
+    let secondFrame = 0;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => setIsAnimatingOpen(true));
+    });
+
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+    };
+  }, [isOpen, shouldRender]);
+
+  if (!shouldRender) return null;
 
   return (
     <div className="fixed inset-0 z-50">
       <button
         type="button"
-        className="fixed inset-0 bg-foreground/20 backdrop-blur-sm"
+        className={`fixed inset-0 bg-foreground/20 backdrop-blur-sm transition-opacity duration-200 ease-out ${
+          isAnimatingOpen ? "opacity-100" : "opacity-0"
+        }`}
         aria-label="Close cart"
         onClick={() => setIsOpen(false)}
       />
-      <div className="fixed inset-y-0 right-0 flex w-full max-w-md flex-col bg-background shadow-xl">
+      <div
+        className={`fixed inset-y-0 right-0 flex w-full max-w-md flex-col bg-background shadow-xl transition-transform duration-200 ease-out ${
+          isAnimatingOpen ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <h2 className="text-lg font-medium">Shopping Cart</h2>
           <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} aria-label="Close cart">

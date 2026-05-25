@@ -99,6 +99,13 @@
       "when": 1779500000000,
       "tag": "0012_content",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1779693847565,
+      "tag": "0014_narrow_lyja",
+      "breakpoints": true
     }
   ]
 }
