@@ -9,7 +9,18 @@ import { useCart } from "./cart-provider";
 const CART_DRAWER_ANIMATION_MS = 200;
 
 export function CartDrawer() {
-  const { items, removeItem, updateQuantity, total, isOpen, setIsOpen } = useCart();
+  const {
+    currency,
+    isError,
+    isLoading,
+    isMutating,
+    items,
+    removeItem,
+    subtotal,
+    updateQuantity,
+    isOpen,
+    setIsOpen,
+  } = useCart();
   const [shouldRender, setShouldRender] = useState(isOpen);
   const [isAnimatingOpen, setIsAnimatingOpen] = useState(false);
 
@@ -63,7 +74,16 @@ export function CartDrawer() {
           </Button>
         </div>
 
-        {items.length === 0 ? (
+        {isLoading ? (
+          <div className="flex flex-1 items-center justify-center px-6 py-12">
+            <p className="text-center text-muted-foreground">Loading cart...</p>
+          </div>
+        ) : isError ? (
+          <div className="flex flex-1 flex-col items-center justify-center px-6 py-12">
+            <p className="mb-4 text-center text-muted-foreground">We could not load your cart.</p>
+            <Button onClick={() => setIsOpen(false)}>Continue Shopping</Button>
+          </div>
+        ) : items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-12">
             <p className="mb-4 text-center text-muted-foreground">Your cart is empty</p>
             <Button onClick={() => setIsOpen(false)} asChild>
@@ -74,73 +94,74 @@ export function CartDrawer() {
           <>
             <div className="flex-1 overflow-y-auto px-6 py-4">
               <ul className="space-y-6">
-                {items.map((item) => {
-                  const image = item.product.images[0];
-
-                  return (
-                    <li key={`${item.product.id}-${item.color}-${item.size}`} className="flex gap-4">
-                      <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
-                        {image ? (
-                          <img src={image} alt={item.product.name} className="h-full w-full object-cover" />
-                        ) : null}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <a
-                          href={`/product/${item.product.id}`}
-                          className="line-clamp-1 font-medium hover:underline"
-                          onClick={() => setIsOpen(false)}
+                {items.map((item) => (
+                  <li key={item.id} className="flex gap-4">
+                    <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg bg-muted">
+                      {item.imageUrl ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.productName}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : null}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <a
+                        href={`/product/${item.productSlug}`}
+                        className="line-clamp-1 font-medium hover:underline"
+                        onClick={() => setIsOpen(false)}
+                      >
+                        {item.productName}
+                      </a>
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {formatMoney(item.unitPrice, item.currency)}
+                      </p>
+                      {item.variantTitle ? (
+                        <p className="mt-0.5 text-sm text-muted-foreground">{item.variantTitle}</p>
+                      ) : null}
+                      <div className="mt-2 flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                          disabled={isMutating}
+                          aria-label="Decrease quantity"
                         >
-                          {item.product.name}
-                        </a>
-                        <p className="mt-0.5 text-sm text-muted-foreground">
-                          ${item.product.price.toLocaleString()}
-                        </p>
-                        {item.color || item.size ? (
-                          <p className="mt-0.5 text-sm text-muted-foreground">
-                            {[item.color, item.size].filter(Boolean).join(" / ")}
-                          </p>
-                        ) : null}
-                        <div className="mt-2 flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
-                            aria-label="Decrease quantity"
-                          >
-                            <Minus className="h-3 w-3" />
-                          </Button>
-                          <span className="w-8 text-center text-sm">{item.quantity}</span>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
-                            aria-label="Increase quantity"
-                          >
-                            <Plus className="h-3 w-3" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="ml-auto h-7 w-7"
-                            onClick={() => removeItem(item.product.id)}
-                            aria-label="Remove item"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
+                          <Minus className="h-3 w-3" />
+                        </Button>
+                        <span className="w-8 text-center text-sm">{item.quantity}</span>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                          disabled={isMutating}
+                          aria-label="Increase quantity"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="ml-auto h-7 w-7"
+                          onClick={() => removeItem(item.id)}
+                          disabled={isMutating}
+                          aria-label="Remove item"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
                       </div>
-                    </li>
-                  );
-                })}
+                    </div>
+                  </li>
+                ))}
               </ul>
             </div>
 
             <div className="space-y-4 border-t border-border px-6 py-4">
               <div className="flex items-center justify-between text-lg">
                 <span>Subtotal</span>
-                <span className="font-medium">${total.toLocaleString()}</span>
+                <span className="font-medium">{formatMoney(subtotal, currency)}</span>
               </div>
               <p className="text-sm text-muted-foreground">Shipping and taxes calculated at checkout.</p>
               <Button className="w-full" size="lg">
@@ -155,4 +176,11 @@ export function CartDrawer() {
       </div>
     </div>
   );
+}
+
+function formatMoney(cents: number, currency: string) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+  }).format(cents / 100);
 }

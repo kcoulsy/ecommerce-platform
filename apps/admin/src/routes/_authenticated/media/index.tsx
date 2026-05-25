@@ -99,8 +99,18 @@ function MediaAssetCard({ asset }: { asset: MediaAsset }) {
       </div>
       {editing ? (
         <div className="space-y-2">
-          <InputField id={`${asset.id}-title`} label="Title" value={title} onChange={(event) => setTitle(event.target.value)} />
-          <InputField id={`${asset.id}-alt`} label="Alt Text" value={alt} onChange={(event) => setAlt(event.target.value)} />
+          <InputField
+            id={`${asset.id}-title`}
+            label="Title"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+          <InputField
+            id={`${asset.id}-alt`}
+            label="Alt Text"
+            value={alt}
+            onChange={(event) => setAlt(event.target.value)}
+          />
           <div className="flex gap-2">
             <Button
               size="sm"
@@ -148,7 +158,7 @@ function MediaAssetCard({ asset }: { asset: MediaAsset }) {
   );
 }
 
-function InputField(props: React.ComponentProps<"input"> & { id: string; label: string }) {
+function InputField(props: React.ComponentProps<typeof Input> & { id: string; label: string }) {
   const { id, label, ...inputProps } = props;
   return (
     <div className="space-y-2">

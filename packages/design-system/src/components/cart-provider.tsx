@@ -2,104 +2,105 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
 
-import type { ProductCardProduct } from "./product-card";
-
-export interface CartItem {
-  product: ProductCardProduct;
+export interface CartLineItem {
+  id: string;
+  variantId: string;
   quantity: number;
-  color?: string;
-  size?: string;
+  unitPrice: number;
+  currency: string;
+  productName: string;
+  productSlug: string;
+  variantSku: string;
+  variantTitle: string;
+  imageUrl: string | null;
+  lineTotal: number;
+}
+
+export interface CartSnapshot {
+  id: string;
+  currency: string;
+  subtotal: number;
+  discountTotal: number;
+  shippingTotal: number;
+  taxTotal: number;
+  total: number;
+  items: CartLineItem[];
+}
+
+export interface AddCartItemInput {
+  variantId: string;
+  quantity: number;
 }
 
 interface CartContextType {
-  items: CartItem[];
-  addItem: (product: ProductCardProduct, quantity?: number, color?: string, size?: string) => void;
-  removeItem: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
-  clearCart: () => void;
+  cart: CartSnapshot | null;
+  items: CartLineItem[];
+  addItem: (input: AddCartItemInput) => Promise<void> | void;
+  removeItem: (itemId: string) => Promise<void> | void;
+  updateQuantity: (itemId: string, quantity: number) => Promise<void> | void;
   itemCount: number;
+  subtotal: number;
   total: number;
+  currency: string;
+  isLoading: boolean;
+  isError: boolean;
+  isMutating: boolean;
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([]);
+export interface CartProviderProps {
+  children: ReactNode;
+  cart?: CartSnapshot | null;
+  isLoading?: boolean;
+  isError?: boolean;
+  isMutating?: boolean;
+  addItem?: (input: AddCartItemInput) => Promise<void> | void;
+  removeItem?: (itemId: string) => Promise<void> | void;
+  updateQuantity?: (itemId: string, quantity: number) => Promise<void> | void;
+}
+
+export function CartProvider({
+  children,
+  cart = null,
+  isLoading = false,
+  isError = false,
+  isMutating = false,
+  addItem = noop,
+  removeItem = noop,
+  updateQuantity = noop,
+}: CartProviderProps) {
   const [isOpen, setIsOpen] = useState(false);
 
-  const removeItem = useCallback((productId: string) => {
-    setItems((prev) => prev.filter((item) => item.product.id !== productId));
-  }, []);
-
-  const addItem = useCallback(
-    (product: ProductCardProduct, quantity = 1, color?: string, size?: string) => {
-      setItems((prev) => {
-        const existingIndex = prev.findIndex(
-          (item) => item.product.id === product.id && item.color === color && item.size === size
-        );
-
-        if (existingIndex > -1) {
-          const updated = [...prev];
-          const existing = updated[existingIndex];
-          if (existing) {
-            updated[existingIndex] = {
-              ...existing,
-              quantity: existing.quantity + quantity,
-            };
-          }
-          return updated;
-        }
-
-        return [...prev, { product, quantity, color, size }];
-      });
-      setIsOpen(true);
-    },
-    []
-  );
-
-  const updateQuantity = useCallback(
-    (productId: string, quantity: number) => {
-      if (quantity <= 0) {
-        removeItem(productId);
-        return;
-      }
-
-      setItems((prev) =>
-        prev.map((item) => (item.product.id === productId ? { ...item, quantity } : item))
-      );
-    },
-    [removeItem]
-  );
-
-  const clearCart = useCallback(() => {
-    setItems([]);
-  }, []);
-
   const value = useMemo<CartContextType>(() => {
+    const items = cart?.items ?? [];
     const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-    const total = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
     return {
+      cart,
       items,
       addItem,
       removeItem,
       updateQuantity,
-      clearCart,
       itemCount,
-      total,
+      subtotal: cart?.subtotal ?? 0,
+      total: cart?.total ?? 0,
+      currency: cart?.currency ?? "USD",
+      isLoading,
+      isError,
+      isMutating,
       isOpen,
       setIsOpen,
     };
-  }, [addItem, clearCart, isOpen, items, removeItem, updateQuantity]);
+  }, [addItem, cart, isError, isLoading, isMutating, isOpen, removeItem, updateQuantity]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
@@ -111,3 +112,5 @@ export function useCart() {
   }
   return context;
 }
+
+function noop() {}

@@ -16,7 +16,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { desktopFile, type MediaAsset, useMediaAssetsQuery, useUploadMediaAssetMutation } from "@/hooks/use-content";
+import {
+  desktopFile,
+  type MediaAsset,
+  useMediaAssetsQuery,
+  useUploadMediaAssetMutation,
+} from "@/hooks/use-content";
 
 type MediaPickerProps = {
   label?: string;
@@ -141,7 +146,12 @@ export function UploadMediaForm({
 
   return (
     <form onSubmit={handleUpload} className="grid gap-4">
-      <MediaTextField id="media-title" label="Title" value={title} onChange={(event) => setTitle(event.target.value)} />
+      <MediaTextField
+        id="media-title"
+        label="Title"
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+      />
       <MediaTextField id="media-alt" label="Alt Text" value={alt} onChange={(event) => setAlt(event.target.value)} />
       <FileField key={`desktop-${formKey}`} id="desktop-file" label="Desktop File" onChange={setDesktop} />
       <FileField key={`mobile-${formKey}`} id="mobile-file" label="Mobile File" onChange={setMobile} />

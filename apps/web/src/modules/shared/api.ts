@@ -14,6 +14,7 @@ export class ApiError extends Error {
 }
 
 type QueryValue = string | number | boolean | null | undefined;
+type JsonBody = Record<string, unknown> | unknown[];
 
 export function isNotFoundError(error: unknown) {
   return error instanceof ApiError && error.status === 404;
@@ -32,6 +33,42 @@ export async function apiGet<T>(
   }
 
   const response = await fetch(url, { credentials: "include" });
+
+  if (!response.ok) {
+    throw new ApiError(
+      await responseMessage(response),
+      response.status,
+      response.statusText,
+    );
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export async function apiPost<T>(path: string, body?: JsonBody): Promise<T> {
+  return apiJsonRequest<T>("POST", path, body);
+}
+
+export async function apiPatch<T>(path: string, body?: JsonBody): Promise<T> {
+  return apiJsonRequest<T>("PATCH", path, body);
+}
+
+export async function apiDelete<T>(path: string): Promise<T> {
+  return apiJsonRequest<T>("DELETE", path);
+}
+
+async function apiJsonRequest<T>(
+  method: "POST" | "PATCH" | "DELETE",
+  path: string,
+  body?: JsonBody,
+): Promise<T> {
+  const url = new URL(path, API_BASE);
+  const response = await fetch(url, {
+    method,
+    credentials: "include",
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
 
   if (!response.ok) {
     throw new ApiError(

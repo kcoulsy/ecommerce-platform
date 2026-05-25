@@ -37,6 +37,44 @@ export function centsToDisplay(value: number | null | undefined) {
   return (value ?? 0) / 100;
 }
 
+export function findSelectedVariant(
+  product: ApiProduct,
+  selection: { color?: string; size?: string },
+) {
+  const activeVariants = product.variants.filter((variant) => variant.active);
+  const hasColorOptions = optionsForAttribute(product, "color") !== undefined;
+  const hasSizeOptions = optionsForAttribute(product, "size") !== undefined;
+
+  if (!hasColorOptions && !hasSizeOptions) {
+    return (
+      activeVariants.find((variant) => variant.isDefault) ??
+      activeVariants[0] ??
+      null
+    );
+  }
+
+  return (
+    activeVariants.find((variant) => {
+      if (hasColorOptions && optionLabelForAttribute(variant, "color") !== selection.color) {
+        return false;
+      }
+
+      if (hasSizeOptions && optionLabelForAttribute(variant, "size") !== selection.size) {
+        return false;
+      }
+
+      return true;
+    }) ?? null
+  );
+}
+
+export function isVariantInStock(variant: ApiVariant | null) {
+  if (!variant) return false;
+  if (!variant.inventory) return true;
+
+  return variant.inventory.quantityOnHand - variant.inventory.quantityReserved > 0;
+}
+
 function centsToOptionalDisplay(value: number | null | undefined) {
   return value === null || value === undefined ? undefined : centsToDisplay(value);
 }
@@ -73,6 +111,10 @@ function optionsForAttribute(product: ApiProduct, slug: string) {
   }
 
   return options.size > 0 ? [...options.values()] : undefined;
+}
+
+function optionLabelForAttribute(variant: ApiVariant, slug: string) {
+  return variant.attributes.find((item) => item.attribute.slug.toLowerCase() === slug)?.option.name;
 }
 
 function stockForDisplayVariant(product: ApiProduct) {

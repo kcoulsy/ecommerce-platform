@@ -16,14 +16,39 @@ const product: ProductCardProduct = {
   new: true,
 };
 
+const sampleCart = {
+  id: "cart_story",
+  currency: "USD",
+  subtotal: 32000,
+  discountTotal: 0,
+  shippingTotal: 0,
+  taxTotal: 0,
+  total: 32000,
+  items: [
+    {
+      id: "citem_story",
+      variantId: "var_story",
+      quantity: 1,
+      unitPrice: 32000,
+      currency: "USD",
+      productName: product.name,
+      productSlug: product.id,
+      variantSku: "CHAIR-OAK",
+      variantTitle: "Finish: Oak",
+      imageUrl: product.images[0] ?? null,
+      lineTotal: 32000,
+    },
+  ],
+};
+
 function AddToCart() {
-  const { addItem } = useCart();
-  return <Button onClick={() => addItem(product)}>Add sample item</Button>;
+  const { setIsOpen } = useCart();
+  return <Button onClick={() => setIsOpen(true)}>Open sample cart</Button>;
 }
 
 function EcommerceDemo() {
   return (
-    <CartProvider>
+    <CartProvider cart={sampleCart}>
       <div className="-m-6 min-h-screen bg-background">
         <Header />
         <main className="mx-auto grid max-w-7xl gap-8 px-4 py-10 lg:grid-cols-[320px_1fr]">

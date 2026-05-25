@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 
-import { centsToDisplay, mapProductCardProduct, mapProductInformationProduct } from "./mappers";
+import {
+  centsToDisplay,
+  findSelectedVariant,
+  isVariantInStock,
+  mapProductCardProduct,
+  mapProductInformationProduct,
+} from "./mappers";
 import type { ApiProduct } from "./types";
 
 const baseProduct: ApiProduct = {
@@ -86,4 +92,58 @@ describe("product mappers", () => {
       stock: 7,
     });
   });
+
+  test("resolves selected option labels to an active variant", () => {
+    const product: ApiProduct = {
+      ...baseProduct,
+      variants: [
+        variantWithOptions("var_black_s", "Black", "Small"),
+        variantWithOptions("var_black_l", "Black", "Large"),
+        variantWithOptions("var_oak_s", "Oak", "Small"),
+      ],
+    };
+
+    expect(findSelectedVariant(product, { color: "Black", size: "Large" })?.id).toBe(
+      "var_black_l",
+    );
+    expect(findSelectedVariant(product, { color: "Walnut", size: "Large" })).toBeNull();
+  });
+
+  test("uses the active default variant when there are no selectable options", () => {
+    const product: ApiProduct = {
+      ...baseProduct,
+      variants: [
+        { ...baseProduct.variants[0]!, id: "var_first", isDefault: false },
+        { ...baseProduct.variants[0]!, id: "var_default", isDefault: true },
+      ],
+    };
+
+    expect(findSelectedVariant(product, {})?.id).toBe("var_default");
+  });
+
+  test("treats variants with depleted inventory as out of stock", () => {
+    expect(
+      isVariantInStock({
+        ...baseProduct.variants[0]!,
+        inventory: { quantityOnHand: 2, quantityReserved: 2 },
+      }),
+    ).toBe(false);
+  });
 });
+
+function variantWithOptions(id: string, color: string, size: string) {
+  return {
+    ...baseProduct.variants[0]!,
+    id,
+    attributes: [
+      {
+        attribute: { id: `attr_color_${id}`, name: "Color", slug: "color" },
+        option: { id: `opt_color_${id}`, name: color, slug: color.toLowerCase() },
+      },
+      {
+        attribute: { id: `attr_size_${id}`, name: "Size", slug: "size" },
+        option: { id: `opt_size_${id}`, name: size, slug: size.toLowerCase() },
+      },
+    ],
+  };
+}

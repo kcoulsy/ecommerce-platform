@@ -28,12 +28,20 @@ export interface ProductInformationProps {
     shipping?: string;
   };
   onAddToCart?: (product: ProductCardProduct, quantity: number, color?: string, size?: string) => void;
+  addToCartDisabled?: boolean;
+  isAddToCartDisabled?: (color?: string, size?: string) => boolean;
+  addToCartLabel?: string;
+  addToCartUnavailableLabel?: string;
   className?: string;
 }
 
 export function ProductInformation({
   product,
   onAddToCart,
+  addToCartDisabled,
+  isAddToCartDisabled,
+  addToCartLabel = "Add to cart",
+  addToCartUnavailableLabel = "Unavailable",
   className,
 }: ProductInformationProps) {
   const [quantity, setQuantity] = useState(1);
@@ -47,6 +55,8 @@ export function ProductInformation({
   const handleAddToCart = () => {
     onAddToCart?.(product, quantity, selectedColor, selectedSize);
   };
+  const isSelectionDisabled = isAddToCartDisabled?.(selectedColor, selectedSize) || false;
+  const isCurrentSelectionDisabled = addToCartDisabled || isSelectionDisabled;
 
   return (
     <div
@@ -183,9 +193,10 @@ export function ProductInformation({
             className="flex-1 gap-2"
             size="lg"
             onClick={handleAddToCart}
+            disabled={isCurrentSelectionDisabled}
           >
             <ShoppingBag className="h-4 w-4" />
-            Add to cart
+            {isSelectionDisabled ? addToCartUnavailableLabel : addToCartLabel}
           </Button>
         </div>
 
