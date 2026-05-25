@@ -1,6 +1,6 @@
 import { db } from "@ecommerce-platform/db";
 import { checkoutSessionItems, checkoutSessions, paymentAttempts } from "@ecommerce-platform/db/schema";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { notFound } from "../../../lib/api-error";
 import type { CheckoutSessionView } from "../types";
 
@@ -30,4 +30,56 @@ export async function getCheckoutSessionById(
     .limit(1);
 
   return { ...session, items, paymentClientSecret: paymentAttempt?.clientSecret ?? null };
+}
+
+const reusableCheckoutStatuses = [
+  "created",
+  "shipping_selected",
+  "payment_required",
+  "payment_processing",
+];
+
+export async function getReusableCheckoutSession(input: {
+  cartId?: string | null;
+  userId?: string | null;
+}) {
+  const session =
+    (input.cartId ? await getLatestReusableCheckoutSessionByCartId(input.cartId) : null) ??
+    (input.userId ? await getLatestReusableCheckoutSessionByUserId(input.userId) : null);
+
+  if (!session || session.expiresAt <= new Date()) {
+    return null;
+  }
+
+  return getCheckoutSessionById(session.id);
+}
+
+async function getLatestReusableCheckoutSessionByCartId(cartId: string) {
+  const [session] = await db
+    .select()
+    .from(checkoutSessions)
+    .where(
+      and(
+        eq(checkoutSessions.cartId, cartId),
+        inArray(checkoutSessions.status, reusableCheckoutStatuses),
+      ),
+    )
+    .orderBy(desc(checkoutSessions.createdAt), desc(checkoutSessions.id));
+
+  return session ?? null;
+}
+
+async function getLatestReusableCheckoutSessionByUserId(userId: string) {
+  const [session] = await db
+    .select()
+    .from(checkoutSessions)
+    .where(
+      and(
+        eq(checkoutSessions.userId, userId),
+        inArray(checkoutSessions.status, reusableCheckoutStatuses),
+      ),
+    )
+    .orderBy(desc(checkoutSessions.createdAt), desc(checkoutSessions.id));
+
+  return session ?? null;
 }

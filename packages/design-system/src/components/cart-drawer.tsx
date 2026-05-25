@@ -164,8 +164,10 @@ export function CartDrawer() {
                 <span className="font-medium">{formatMoney(subtotal, currency)}</span>
               </div>
               <p className="text-sm text-muted-foreground">Shipping and taxes calculated at checkout.</p>
-              <Button className="w-full" size="lg">
-                Checkout
+              <Button className="w-full" size="lg" asChild>
+                <a href="/checkout" onClick={() => setIsOpen(false)}>
+                  Checkout
+                </a>
               </Button>
               <Button variant="outline" className="w-full" onClick={() => setIsOpen(false)} asChild>
                 <a href="/category/all">Continue Shopping</a>

@@ -16,7 +16,7 @@ export function assertCheckoutSessionOwner(
   identity: { cartId?: string | null; userId?: string | null },
 ) {
   if (session.userId) {
-    if (identity.userId !== session.userId) {
+    if (identity.userId !== session.userId && identity.cartId !== session.cartId) {
       throw forbidden("Checkout session access denied");
     }
 

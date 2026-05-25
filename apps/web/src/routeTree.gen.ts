@@ -11,14 +11,18 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CheckoutIndexRouteImport } from './routes/checkout/index'
 import { Route as AccountIndexRouteImport } from './routes/account/index'
 import { Route as ProductSlugRouteImport } from './routes/product/$slug'
+import { Route as CheckoutCheckoutSessionIdRouteImport } from './routes/checkout/$checkoutSessionId'
 import { Route as CategorySlugRouteImport } from './routes/category/$slug'
 import { Route as AccountWishlistRouteImport } from './routes/account/wishlist'
 import { Route as AccountSettingsRouteImport } from './routes/account/settings'
 import { Route as AccountOrdersRouteImport } from './routes/account/orders'
+import { Route as CheckoutCheckoutSessionIdCompleteRouteImport } from './routes/checkout/$checkoutSessionId/complete'
 import { Route as AccountOrdersOrderIdRouteImport } from './routes/account/orders/$orderId'
 
 const LoginRoute = LoginRouteImport.update({
@@ -31,6 +35,11 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AccountRoute = AccountRouteImport.update({
   id: '/account',
   path: '/account',
@@ -40,6 +49,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutIndexRoute = CheckoutIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CheckoutRoute,
 } as any)
 const AccountIndexRoute = AccountIndexRouteImport.update({
   id: '/',
@@ -51,6 +65,12 @@ const ProductSlugRoute = ProductSlugRouteImport.update({
   path: '/product/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CheckoutCheckoutSessionIdRoute =
+  CheckoutCheckoutSessionIdRouteImport.update({
+    id: '/$checkoutSessionId',
+    path: '/$checkoutSessionId',
+    getParentRoute: () => CheckoutRoute,
+  } as any)
 const CategorySlugRoute = CategorySlugRouteImport.update({
   id: '/category/$slug',
   path: '/category/$slug',
@@ -71,6 +91,12 @@ const AccountOrdersRoute = AccountOrdersRouteImport.update({
   path: '/orders',
   getParentRoute: () => AccountRoute,
 } as any)
+const CheckoutCheckoutSessionIdCompleteRoute =
+  CheckoutCheckoutSessionIdCompleteRouteImport.update({
+    id: '/complete',
+    path: '/complete',
+    getParentRoute: () => CheckoutCheckoutSessionIdRoute,
+  } as any)
 const AccountOrdersOrderIdRoute = AccountOrdersOrderIdRouteImport.update({
   id: '/$orderId',
   path: '/$orderId',
@@ -80,15 +106,19 @@ const AccountOrdersOrderIdRoute = AccountOrdersOrderIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRouteWithChildren
+  '/checkout': typeof CheckoutRouteWithChildren
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
   '/account/orders': typeof AccountOrdersRouteWithChildren
   '/account/settings': typeof AccountSettingsRoute
   '/account/wishlist': typeof AccountWishlistRoute
   '/category/$slug': typeof CategorySlugRoute
+  '/checkout/$checkoutSessionId': typeof CheckoutCheckoutSessionIdRouteWithChildren
   '/product/$slug': typeof ProductSlugRoute
   '/account/': typeof AccountIndexRoute
+  '/checkout/': typeof CheckoutIndexRoute
   '/account/orders/$orderId': typeof AccountOrdersOrderIdRoute
+  '/checkout/$checkoutSessionId/complete': typeof CheckoutCheckoutSessionIdCompleteRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -98,38 +128,49 @@ export interface FileRoutesByTo {
   '/account/settings': typeof AccountSettingsRoute
   '/account/wishlist': typeof AccountWishlistRoute
   '/category/$slug': typeof CategorySlugRoute
+  '/checkout/$checkoutSessionId': typeof CheckoutCheckoutSessionIdRouteWithChildren
   '/product/$slug': typeof ProductSlugRoute
   '/account': typeof AccountIndexRoute
+  '/checkout': typeof CheckoutIndexRoute
   '/account/orders/$orderId': typeof AccountOrdersOrderIdRoute
+  '/checkout/$checkoutSessionId/complete': typeof CheckoutCheckoutSessionIdCompleteRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/account': typeof AccountRouteWithChildren
+  '/checkout': typeof CheckoutRouteWithChildren
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
   '/account/orders': typeof AccountOrdersRouteWithChildren
   '/account/settings': typeof AccountSettingsRoute
   '/account/wishlist': typeof AccountWishlistRoute
   '/category/$slug': typeof CategorySlugRoute
+  '/checkout/$checkoutSessionId': typeof CheckoutCheckoutSessionIdRouteWithChildren
   '/product/$slug': typeof ProductSlugRoute
   '/account/': typeof AccountIndexRoute
+  '/checkout/': typeof CheckoutIndexRoute
   '/account/orders/$orderId': typeof AccountOrdersOrderIdRoute
+  '/checkout/$checkoutSessionId/complete': typeof CheckoutCheckoutSessionIdCompleteRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/account'
+    | '/checkout'
     | '/dashboard'
     | '/login'
     | '/account/orders'
     | '/account/settings'
     | '/account/wishlist'
     | '/category/$slug'
+    | '/checkout/$checkoutSessionId'
     | '/product/$slug'
     | '/account/'
+    | '/checkout/'
     | '/account/orders/$orderId'
+    | '/checkout/$checkoutSessionId/complete'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -139,27 +180,35 @@ export interface FileRouteTypes {
     | '/account/settings'
     | '/account/wishlist'
     | '/category/$slug'
+    | '/checkout/$checkoutSessionId'
     | '/product/$slug'
     | '/account'
+    | '/checkout'
     | '/account/orders/$orderId'
+    | '/checkout/$checkoutSessionId/complete'
   id:
     | '__root__'
     | '/'
     | '/account'
+    | '/checkout'
     | '/dashboard'
     | '/login'
     | '/account/orders'
     | '/account/settings'
     | '/account/wishlist'
     | '/category/$slug'
+    | '/checkout/$checkoutSessionId'
     | '/product/$slug'
     | '/account/'
+    | '/checkout/'
     | '/account/orders/$orderId'
+    | '/checkout/$checkoutSessionId/complete'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRouteWithChildren
+  CheckoutRoute: typeof CheckoutRouteWithChildren
   DashboardRoute: typeof DashboardRoute
   LoginRoute: typeof LoginRoute
   CategorySlugRoute: typeof CategorySlugRoute
@@ -182,6 +231,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/account': {
       id: '/account'
       path: '/account'
@@ -196,6 +252,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/checkout/': {
+      id: '/checkout/'
+      path: '/'
+      fullPath: '/checkout/'
+      preLoaderRoute: typeof CheckoutIndexRouteImport
+      parentRoute: typeof CheckoutRoute
+    }
     '/account/': {
       id: '/account/'
       path: '/'
@@ -209,6 +272,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/product/$slug'
       preLoaderRoute: typeof ProductSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/checkout/$checkoutSessionId': {
+      id: '/checkout/$checkoutSessionId'
+      path: '/$checkoutSessionId'
+      fullPath: '/checkout/$checkoutSessionId'
+      preLoaderRoute: typeof CheckoutCheckoutSessionIdRouteImport
+      parentRoute: typeof CheckoutRoute
     }
     '/category/$slug': {
       id: '/category/$slug'
@@ -237,6 +307,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/account/orders'
       preLoaderRoute: typeof AccountOrdersRouteImport
       parentRoute: typeof AccountRoute
+    }
+    '/checkout/$checkoutSessionId/complete': {
+      id: '/checkout/$checkoutSessionId/complete'
+      path: '/complete'
+      fullPath: '/checkout/$checkoutSessionId/complete'
+      preLoaderRoute: typeof CheckoutCheckoutSessionIdCompleteRouteImport
+      parentRoute: typeof CheckoutCheckoutSessionIdRoute
     }
     '/account/orders/$orderId': {
       id: '/account/orders/$orderId'
@@ -277,9 +354,39 @@ const AccountRouteChildren: AccountRouteChildren = {
 const AccountRouteWithChildren =
   AccountRoute._addFileChildren(AccountRouteChildren)
 
+interface CheckoutCheckoutSessionIdRouteChildren {
+  CheckoutCheckoutSessionIdCompleteRoute: typeof CheckoutCheckoutSessionIdCompleteRoute
+}
+
+const CheckoutCheckoutSessionIdRouteChildren: CheckoutCheckoutSessionIdRouteChildren =
+  {
+    CheckoutCheckoutSessionIdCompleteRoute:
+      CheckoutCheckoutSessionIdCompleteRoute,
+  }
+
+const CheckoutCheckoutSessionIdRouteWithChildren =
+  CheckoutCheckoutSessionIdRoute._addFileChildren(
+    CheckoutCheckoutSessionIdRouteChildren,
+  )
+
+interface CheckoutRouteChildren {
+  CheckoutCheckoutSessionIdRoute: typeof CheckoutCheckoutSessionIdRouteWithChildren
+  CheckoutIndexRoute: typeof CheckoutIndexRoute
+}
+
+const CheckoutRouteChildren: CheckoutRouteChildren = {
+  CheckoutCheckoutSessionIdRoute: CheckoutCheckoutSessionIdRouteWithChildren,
+  CheckoutIndexRoute: CheckoutIndexRoute,
+}
+
+const CheckoutRouteWithChildren = CheckoutRoute._addFileChildren(
+  CheckoutRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRouteWithChildren,
+  CheckoutRoute: CheckoutRouteWithChildren,
   DashboardRoute: DashboardRoute,
   LoginRoute: LoginRoute,
   CategorySlugRoute: CategorySlugRoute,

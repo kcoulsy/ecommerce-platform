@@ -69,6 +69,23 @@ describe("checkout routes", () => {
     });
   });
 
+  test("returns an existing reusable checkout session when checkout is restarted", async () => {
+    const session = await createAnonymousCheckoutSession();
+
+    const response = await app.request("/v1/checkout-sessions", {
+      method: "POST",
+      headers: jsonHeadersWithCookie(session.cookie),
+    });
+
+    expect(response.status).toBe(200);
+    expect(await json(response)).toMatchObject({
+      data: {
+        id: session.id,
+        status: "created",
+      },
+    });
+  });
+
   test("creates a customer checkout session from the active customer cart", async () => {
     const variant = await createSellableVariant({ quantityOnHand: 5, sku: "CUSTOMER-CHECKOUT" });
 
@@ -334,6 +351,17 @@ describe("checkout routes", () => {
       },
     );
     expect(anonymousForCustomer.status).toBe(403);
+
+    const customerCartCookie = customerCheckout.headers.get("set-cookie")?.split(";")[0];
+    expect(customerCartCookie).toContain("ep_cart_id=");
+
+    const customerCartCookieRead = await app.request(
+      `/v1/checkout-sessions/${customerBody.data.id}`,
+      {
+        headers: jsonHeadersWithCookie(customerCartCookie!),
+      },
+    );
+    expect(customerCartCookieRead.status).toBe(200);
   });
 
   test("returns checkout order result for the owning anonymous cart", async () => {

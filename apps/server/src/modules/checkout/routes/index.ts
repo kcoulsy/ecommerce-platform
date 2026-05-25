@@ -14,7 +14,7 @@ import {
   updateCheckoutShippingAddress,
   updateCheckoutShippingMethod,
 } from "../mutations/update-checkout-session";
-import { getCheckoutSessionById } from "../queries/get-checkout-session";
+import { getCheckoutSessionById, getReusableCheckoutSession } from "../queries/get-checkout-session";
 import {
   createPaymentIntentSchema,
   updateCheckoutShippingAddressSchema,
@@ -175,6 +175,12 @@ checkoutRoutes.openapi(
     },
   }),
   async (c) => {
+    const reusableCheckoutSession = await getReusableCheckoutSession(await getIdentity(c));
+
+    if (reusableCheckoutSession) {
+      return c.json({ data: mapCheckoutSession(reusableCheckoutSession) }, 200);
+    }
+
     const result = await getCurrentCart(c);
     const checkoutSession = await createCheckoutSession(result.cart);
 
