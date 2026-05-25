@@ -23,6 +23,7 @@ export function ProductCard({
   ...props
 }: ProductCardProps) {
   const image = product.images[0];
+  const hoverImage = product.images[1];
 
   return (
     <a href={href} className={["group block", className].filter(Boolean).join(" ")} {...props}>
@@ -31,7 +32,15 @@ export function ProductCard({
           <img
             src={image}
             alt={product.name}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover"
+          />
+        ) : null}
+        {hoverImage ? (
+          <img
+            src={hoverImage}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100"
           />
         ) : null}
         {product.new ? (

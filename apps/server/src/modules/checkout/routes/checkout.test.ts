@@ -335,6 +335,48 @@ describe("checkout routes", () => {
     );
     expect(anonymousForCustomer.status).toBe(403);
   });
+
+  test("returns checkout order result for the owning anonymous cart", async () => {
+    const session = await createAnonymousCheckoutSession();
+    const paymentIntentId = await createPaymentIntent(session.id, session.cookie);
+
+    const pending = await app.request(`/v1/checkout-sessions/${session.id}/order`, {
+      headers: jsonHeadersWithCookie(session.cookie),
+    });
+    expect(pending.status).toBe(200);
+    expect(await json(pending)).toMatchObject({
+      data: { status: "pending", order: null },
+    });
+
+    await confirmPayment(session.id, paymentIntentId);
+
+    const completed = await app.request(`/v1/checkout-sessions/${session.id}/order`, {
+      headers: jsonHeadersWithCookie(session.cookie),
+    });
+    expect(completed.status).toBe(200);
+    expect(await json(completed)).toMatchObject({
+      data: {
+        status: "completed",
+        order: {
+          checkoutSessionId: session.id,
+          paymentIntentId,
+          status: "paid",
+          paymentStatus: "paid",
+        },
+      },
+    });
+  });
+
+  test("protects checkout order result by cart cookie", async () => {
+    const session = await createAnonymousCheckoutSession();
+    const otherCookie = await getAnonymousCartCookie();
+
+    const wrongCookie = await app.request(`/v1/checkout-sessions/${session.id}/order`, {
+      headers: jsonHeadersWithCookie(otherCookie),
+    });
+
+    expect(wrongCookie.status).toBe(403);
+  });
 });
 
 async function createAnonymousCheckoutSession() {

@@ -20,6 +20,8 @@
     "@ecommerce-platform/env": "workspace:*",
     "@ecommerce-platform/ui": "workspace:*",
     "@hookform/resolvers": "^5.2.2",
+    "@stripe/react-stripe-js": "^5.4.0",
+    "@stripe/stripe-js": "^8.5.2",
     "@tailwindcss/vite": "^4.2.2",
     "@tanstack/react-form": "^1.28.0",
     "@tanstack/react-query": "^5.100.13",

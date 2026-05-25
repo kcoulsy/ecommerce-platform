@@ -4,6 +4,8 @@ import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { getSessionUser } from "../../auth";
 import { getOrCreateCurrentCart } from "../../cart";
+import { mapOrder } from "../../orders/mappers";
+import { getOrderByCheckoutSessionId } from "../../orders/queries/get-order";
 import { mapCheckoutSession } from "../mappers";
 import { createCheckoutSession } from "../mutations/create-checkout-session";
 import { assertCheckoutSessionOwner } from "../mutations/helpers";
@@ -99,6 +101,65 @@ const checkoutSessionResponseSchema = z.object({
   createdAt: dateTimeSchema,
   updatedAt: dateTimeSchema,
 });
+const checkoutOrderItemResponseSchema = z.object({
+  id: z.string(),
+  orderId: z.string(),
+  checkoutSessionItemId: z.string().nullable(),
+  variantId: z.string(),
+  reservationId: z.string().nullable(),
+  quantity: z.number(),
+  unitPrice: z.number(),
+  currency: z.string(),
+  productName: z.string(),
+  productSlug: z.string(),
+  variantSku: z.string(),
+  variantTitle: z.string(),
+  imageUrl: z.string().nullable(),
+  lineTotal: z.number(),
+  quantityFulfilled: z.number(),
+  quantityRefunded: z.number(),
+  createdAt: dateTimeSchema,
+});
+const checkoutOrderEventResponseSchema = z.object({
+  id: z.string(),
+  orderId: z.string(),
+  type: z.string(),
+  actorId: z.string().nullable(),
+  metadata: z.record(z.string(), z.unknown()).nullable(),
+  createdAt: dateTimeSchema,
+});
+const checkoutOrderResponseSchema = z.object({
+  id: z.string(),
+  orderNumber: z.string(),
+  checkoutSessionId: z.string(),
+  cartId: z.string(),
+  userId: z.string().nullable(),
+  customerId: z.string().nullable(),
+  status: z.string(),
+  paymentStatus: z.string(),
+  fulfillmentStatus: z.string(),
+  currency: z.string(),
+  couponCode: z.string().nullable(),
+  shippingAddress: z.record(z.string(), z.unknown()).nullable(),
+  billingAddress: z.record(z.string(), z.unknown()).nullable(),
+  shippingMethod: z.record(z.string(), z.unknown()).nullable(),
+  subtotal: z.number(),
+  discountTotal: z.number(),
+  shippingTotal: z.number(),
+  taxTotal: z.number(),
+  total: z.number(),
+  paymentProvider: z.string().nullable(),
+  paymentIntentId: z.string().nullable(),
+  placedAt: dateTimeSchema,
+  items: z.array(checkoutOrderItemResponseSchema),
+  events: z.array(checkoutOrderEventResponseSchema),
+  createdAt: dateTimeSchema,
+  updatedAt: dateTimeSchema,
+});
+const checkoutOrderResultResponseSchema = z.object({
+  status: z.enum(["pending", "completed", "failed", "expired"]),
+  order: checkoutOrderResponseSchema.nullable(),
+});
 
 export const checkoutRoutes = new OpenAPIHono();
 
@@ -140,6 +201,38 @@ checkoutRoutes.openapi(
     );
 
     return c.json({ data: mapCheckoutSession(checkoutSession) }, 200);
+  },
+);
+
+checkoutRoutes.openapi(
+  createRoute({
+    method: "get",
+    path: "/checkout-sessions/{checkoutSessionId}/order",
+    request: { params: checkoutSessionIdParamsSchema },
+    responses: {
+      200: {
+        content: jsonContent(dataResponseSchema(checkoutOrderResultResponseSchema)),
+        description: "Get checkout order result",
+      },
+    },
+  }),
+  async (c) => {
+    const checkoutSession = await getOwnedCheckoutSession(
+      c,
+      c.req.valid("param").checkoutSessionId,
+    );
+    const order = await getOrderByCheckoutSessionId(checkoutSession.id);
+
+    if (order) {
+      return c.json({ data: { status: "completed", order: mapOrder(order) } }, 200);
+    }
+
+    const status =
+      checkoutSession.status === "failed" || checkoutSession.status === "expired"
+        ? checkoutSession.status
+        : "pending";
+
+    return c.json({ data: { status, order: null } }, 200);
   },
 );
 

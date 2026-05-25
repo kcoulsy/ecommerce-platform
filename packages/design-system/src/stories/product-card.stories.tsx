@@ -41,6 +41,18 @@ export const WithSale: Story = {
   },
 };
 
+export const WithHoverImage: Story = {
+  args: {
+    product: {
+      ...baseProduct,
+      images: [
+        "https://images.unsplash.com/photo-1501045661006-fcebe0257c3f?auto=format&fit=crop&w=600&q=80",
+        "https://images.unsplash.com/photo-1611464908623-07f19927264d?auto=format&fit=crop&w=600&q=80",
+      ],
+    },
+  },
+};
+
 export const NewArrival: Story = {
   args: {
     product: {
