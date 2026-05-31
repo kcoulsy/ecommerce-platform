@@ -3,6 +3,7 @@ import { carts, checkoutSessionItems, checkoutSessions } from "@ecommerce-platfo
 import { eq } from "drizzle-orm";
 import { conflict } from "../../../lib/api-error";
 import { refreshCartPricing } from "../../cart/mutations/pricing";
+import { getPurchasableVariant, variantTracksInventory } from "../../cart/mutations/helpers";
 import type { CartView } from "../../cart/types";
 import { releaseReservation, reserveStock } from "../../inventory";
 import { getCheckoutSessionById } from "../queries/get-checkout-session";
@@ -20,10 +21,17 @@ export async function createCheckoutSession(cart: CartView) {
   const pricedCart = await refreshCartPricing(cart);
 
   const checkoutSessionId = createCheckoutId("chk");
-  const reservations: Awaited<ReturnType<typeof reserveStock>>[] = [];
+  const reservations: Array<Awaited<ReturnType<typeof reserveStock>> | null> = [];
 
   try {
     for (const item of pricedCart.items) {
+      const purchasable = await getPurchasableVariant(item.variantId);
+
+      if (!variantTracksInventory(purchasable.product)) {
+        reservations.push(null);
+        continue;
+      }
+
       reservations.push(
         await reserveStock({
           variantId: item.variantId,
@@ -58,7 +66,7 @@ export async function createCheckoutSession(cart: CartView) {
           checkoutSessionId,
           cartItemId: item.id,
           variantId: item.variantId,
-          reservationId: reservations[index]!.id,
+          reservationId: reservations[index]?.id ?? null,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           currency: item.currency,
@@ -73,7 +81,11 @@ export async function createCheckoutSession(cart: CartView) {
       await tx.update(carts).set({ status: "checkout_started" }).where(eq(carts.id, pricedCart.id));
     });
   } catch (error) {
-    await Promise.allSettled(reservations.map((reservation) => releaseReservation(reservation.id)));
+    await Promise.allSettled(
+      reservations
+        .filter((reservation): reservation is NonNullable<typeof reservation> => reservation !== null)
+        .map((reservation) => releaseReservation(reservation.id)),
+    );
     throw error;
   }
 

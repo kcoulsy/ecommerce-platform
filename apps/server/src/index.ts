@@ -20,6 +20,7 @@ import { promotionRoutes } from "./modules/promotions";
 import { searchRoutes } from "./modules/search";
 import { statsRoutes } from "./modules/stats";
 import { wishlistRoutes } from "./modules/wishlist";
+import { downloadRoutes } from "./modules/downloads/routes";
 
 const app = new OpenAPIHono();
 const allowedOrigins = getAllowedOrigins();
@@ -56,7 +57,8 @@ const routes = app
   .route("/v1", searchRoutes)
   .route("/v1", statsRoutes)
   .route("/v1", wishlistRoutes)
-  .route("/v1", navigationRoutes);
+  .route("/v1", navigationRoutes)
+  .route("/v1", downloadRoutes);
 
 app.doc("/doc", {
   openapi: "3.0.0",

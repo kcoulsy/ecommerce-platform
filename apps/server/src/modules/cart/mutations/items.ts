@@ -32,7 +32,10 @@ export async function addCartItem(
       .set({ quantity: nextQuantity })
       .where(eq(cartItems.id, existing.id));
   } else {
-    const snapshot = await snapshotForVariant(input.variantId);
+    const snapshot = await snapshotForVariant(input.variantId, {
+      countryCode: cart.shippingAddress?.country,
+      quantity: input.quantity,
+    });
 
     await db.insert(cartItems).values({
       id: createId("citem"),

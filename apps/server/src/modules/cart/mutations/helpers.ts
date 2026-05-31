@@ -11,6 +11,9 @@ import {
   variants,
 } from "@ecommerce-platform/db/schema";
 import { asc, eq, sql } from "drizzle-orm";
+import { assertBundleQuantityAvailable } from "../../catalog/bundles";
+import { loadCartLinePricingContext } from "../../catalog/cart-pricing-context";
+import { resolveVariantPrice } from "../../catalog/resolve-variant-price";
 import { conflict, notFound } from "../../../lib/api-error";
 import { calculatePricing } from "../../promotions";
 import type { CartRow } from "../types";
@@ -28,7 +31,18 @@ export async function recalculateCart(cartId: string) {
     throw notFound("CART_NOT_FOUND", "Cart not found");
   }
 
-  const totals = await calculatePricing({ ...cart, items });
+  const pricingItems = await loadCartLinePricingContext(
+    items.map((item) => ({
+      variantId: item.variantId,
+      unitPrice: item.unitPrice,
+      quantity: item.quantity,
+    })),
+  );
+
+  const totals = await calculatePricing({
+    ...cart,
+    items: pricingItems,
+  });
 
   await db
     .update(carts)
@@ -80,17 +94,36 @@ export async function getPurchasableVariant(variantId: string) {
     throw conflict("VARIANT_UNAVAILABLE_CONFLICT", "Variant is not available for purchase");
   }
 
-  const inventory = row.inventory;
+  if (!row.product.trackInventory) {
+    return { ...row, inventory: row.inventory ?? null };
+  }
 
-  if (!inventory) {
+  if (!row.inventory) {
     throw notFound("VARIANT_INVENTORY_NOT_FOUND", "Variant inventory not found");
   }
 
-  return { ...row, inventory };
+  return { ...row, inventory: row.inventory };
 }
 
-export async function assertVariantQuantityAvailable(variantId: string, quantity: number) {
+export async function assertVariantQuantityAvailable(
+  variantId: string,
+  quantity: number,
+  options?: { countryCode?: string | null },
+) {
   const row = await getPurchasableVariant(variantId);
+
+  if (row.product.kind === "bundle") {
+    await assertBundleQuantityAvailable(variantId, quantity);
+    return row;
+  }
+
+  if (!row.product.trackInventory) {
+    return row;
+  }
+
+  if (!row.inventory) {
+    throw notFound("VARIANT_INVENTORY_NOT_FOUND", "Variant inventory not found");
+  }
 
   if (row.inventory.inventoryPolicy === "deny_when_out_of_stock") {
     const available = row.inventory.quantityOnHand - row.inventory.quantityReserved;
@@ -103,8 +136,20 @@ export async function assertVariantQuantityAvailable(variantId: string, quantity
   return row;
 }
 
-export async function snapshotForVariant(variantId: string) {
+export async function snapshotForVariant(
+  variantId: string,
+  options?: { countryCode?: string | null; quantity?: number },
+) {
   const row = await getPurchasableVariant(variantId);
+
+  const resolved = await resolveVariantPrice({
+    variantId,
+    fallbackPrice: row.variant.price,
+    fallbackCompareAtPrice: row.variant.compareAtPrice,
+    currency: row.variant.currency,
+    countryCode: options?.countryCode,
+    quantity: options?.quantity,
+  });
 
   const [media] = await db
     .select({ url: productMedia.url })
@@ -125,7 +170,7 @@ export async function snapshotForVariant(variantId: string) {
     .orderBy(asc(attributes.name), asc(attributeOptions.sortOrder));
 
   return {
-    variant: row.variant,
+    variant: { ...row.variant, price: resolved.price, compareAtPrice: resolved.compareAtPrice },
     product: row.product,
     imageUrl: row.variant.mediaUrl ?? media?.url ?? null,
     variantTitle:
@@ -133,4 +178,8 @@ export async function snapshotForVariant(variantId: string) {
         ? values.map((value) => `${value.attributeName}: ${value.optionName}`).join(", ")
         : row.variant.sku,
   };
+}
+
+export function variantTracksInventory(product: { trackInventory: boolean }) {
+  return product.trackInventory;
 }

@@ -21,6 +21,10 @@ import {
   ensureVariantSkuAvailable,
   signatureFor,
 } from "./helpers";
+import { replaceBundleComponents } from "../../catalog/bundles";
+import { replaceDigitalAssets } from "../../catalog/digital-entitlements";
+import { normalizeProductMetadata } from "../../catalog/product-metadata";
+import { replaceVariantPrices } from "../../catalog/variant-prices";
 import { validateAttributeValues, type ValidatedAttributeValue } from "./attribute-values";
 import type { z } from "zod";
 
@@ -40,6 +44,18 @@ export async function updateProduct(productId: string, input: UpdateProductInput
   await assertProductType(input.productTypeId);
 
   const preparedVariants = input.variants ? await prepareVariants(productId, input.variants) : undefined;
+  const metadata =
+    input.kind !== undefined ||
+    input.requiresShipping !== undefined ||
+    input.trackInventory !== undefined
+      ? normalizeProductMetadata({
+          kind: (input.kind ?? existing.kind) as "physical" | "digital" | "service" | "bundle",
+          requiresShipping: input.requiresShipping ?? existing.requiresShipping,
+          trackInventory: input.trackInventory ?? existing.trackInventory,
+        })
+      : null;
+  const updatedVariants: { variantId: string; prepared: NonNullable<typeof preparedVariants>[number] }[] =
+    [];
 
   await db.transaction(async (tx) => {
     await tx
@@ -49,9 +65,9 @@ export async function updateProduct(productId: string, input: UpdateProductInput
         slug: input.slug,
         description: input.description,
         productTypeId: input.productTypeId,
-        kind: input.kind,
-        requiresShipping: input.requiresShipping,
-        trackInventory: input.trackInventory,
+        kind: metadata?.kind ?? input.kind,
+        requiresShipping: metadata?.requiresShipping ?? input.requiresShipping,
+        trackInventory: metadata?.trackInventory ?? input.trackInventory,
         status: input.status,
         seoTitle: input.seoTitle,
         seoDescription: input.seoDescription,
@@ -79,6 +95,7 @@ export async function updateProduct(productId: string, input: UpdateProductInput
     if (preparedVariants) {
       for (const prepared of preparedVariants) {
         const variantId = prepared.existingId ?? createId("var");
+        updatedVariants.push({ variantId, prepared });
 
         if (prepared.existingId) {
           await tx
@@ -155,6 +172,22 @@ export async function updateProduct(productId: string, input: UpdateProductInput
       }
     }
   });
+
+  const productKind = metadata?.kind ?? existing.kind;
+
+  for (const { variantId, prepared } of updatedVariants) {
+    if (productKind === "bundle" && prepared.input.bundleComponents) {
+      await replaceBundleComponents(variantId, prepared.input.bundleComponents);
+    }
+
+    if (prepared.input.prices) {
+      await replaceVariantPrices(variantId, prepared.input.prices);
+    }
+  }
+
+  if (input.digitalAssets) {
+    await replaceDigitalAssets(productId, input.digitalAssets);
+  }
 
   await createSearchJob({
     jobType: "product_reindex",

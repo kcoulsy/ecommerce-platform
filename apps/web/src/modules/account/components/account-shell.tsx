@@ -1,11 +1,12 @@
 import { Button } from "@ecommerce-platform/design-system/primitives/button";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Heart, Package, Settings, User } from "lucide-react";
+import { Download, Heart, Package, Settings, User } from "lucide-react";
 import type { ReactNode } from "react";
 
 const accountLinks = [
   { label: "Profile", to: "/account", icon: User },
   { label: "Orders", to: "/account/orders", icon: Package },
+  { label: "Downloads", to: "/account/downloads", icon: Download },
   { label: "Wishlist", to: "/account/wishlist", icon: Heart },
   { label: "Settings", to: "/account/settings", icon: Settings },
 ] as const;

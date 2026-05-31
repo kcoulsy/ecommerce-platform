@@ -207,3 +207,26 @@ export type WishlistsPayload = {
 export type WishlistPayload = {
   data: Wishlist;
 };
+
+export type DownloadEntitlement = {
+  id: string;
+  accessToken: string;
+  orderId: string;
+  orderNumber: string;
+  orderItemId: string;
+  productId: string;
+  productName: string;
+  productSlug: string;
+  variantSku: string;
+  assetId: string;
+  assetName: string;
+  deliveryType: string;
+  downloadCount: number;
+  maxDownloads: number | null;
+  expiresAt: string | null;
+  createdAt: string;
+};
+
+export type DownloadsPayload = {
+  data: DownloadEntitlement[];
+};

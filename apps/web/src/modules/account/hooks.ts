@@ -9,6 +9,7 @@ import type {
   CustomerAddressesPayload,
   CustomerPayload,
   CustomerUpdateInput,
+  DownloadsPayload,
   OrderPayload,
   OrdersPayload,
   WishlistPayload,
@@ -23,6 +24,8 @@ export const accountQueryKeys = {
   order: (orderId: string) => ["storefront", "account", "orders", orderId] as const,
   wishlists: ["storefront", "account", "wishlists"] as const,
   wishlist: (wishlistId: string) => ["storefront", "account", "wishlists", wishlistId] as const,
+  downloads: (orderId?: string) =>
+    ["storefront", "account", "downloads", orderId ?? "all"] as const,
 };
 
 export function useCurrentUserQuery() {
@@ -117,6 +120,15 @@ export function useOrderQuery(orderId: string) {
     queryFn: async () => apiGet<OrderPayload>(`/v1/orders/${orderId}`),
     select: (payload) => payload.data,
     enabled: Boolean(orderId),
+  });
+}
+
+export function useMyDownloadsQuery(orderId?: string) {
+  return useQuery({
+    queryKey: accountQueryKeys.downloads(orderId),
+    queryFn: async () =>
+      apiGet<DownloadsPayload>("/v1/me/downloads", orderId ? { orderId } : undefined),
+    select: (payload) => payload.data,
   });
 }
 

@@ -3,6 +3,7 @@ import { contentBlocks, contentPages, mediaAssetFiles, mediaAssets } from "@ecom
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { and, asc, desc, eq, inArray, like, ne, or, type SQL } from "drizzle-orm";
 import { conflict, notFound, validationError } from "../../lib/api-error";
+import { prepareUploadFile } from "../../lib/media-upload";
 import { requireAdmin } from "../../middleware/admin";
 import { createMediaStorage, publicMediaUrl } from "./storage";
 import {
@@ -348,29 +349,6 @@ async function uploadMediaAsset(request: Request) {
   ]);
 
   return getMediaAsset(assetId);
-}
-
-async function prepareUploadFile(file: File) {
-  const kind = kindFromMimeType(file.type);
-  const maxBytes = kind === "image" ? 10 * 1024 * 1024 : 100 * 1024 * 1024;
-
-  if (file.size > maxBytes) {
-    throw validationError(`${kind === "image" ? "Image" : "Video"} files must be ${maxBytes / 1024 / 1024}MB or smaller`);
-  }
-
-  return {
-    bytes: new Uint8Array(await file.arrayBuffer()),
-    byteSize: file.size,
-    fileName: file.name,
-    kind,
-    mimeType: file.type,
-  };
-}
-
-function kindFromMimeType(mimeType: string) {
-  if (mimeType.startsWith("image/")) return "image" as const;
-  if (mimeType.startsWith("video/")) return "video" as const;
-  throw validationError("Only image and video uploads are supported");
 }
 
 async function listMediaAssets(options: { status?: "active" | "archived"; q?: string }) {

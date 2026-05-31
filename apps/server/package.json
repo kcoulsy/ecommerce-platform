@@ -17,6 +17,7 @@
   "dependencies": {
     "@ecommerce-platform/db": "workspace:*",
     "@ecommerce-platform/env": "workspace:*",
+    "@ecommerce-platform/shared": "workspace:*",
     "@aws-sdk/client-s3": "^3.953.0",
     "@hono/zod-openapi": "^1.4.0",
     "@hono/zod-validator": "^0.8.0",

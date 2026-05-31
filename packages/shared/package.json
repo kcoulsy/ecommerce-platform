@@ -1,0 +1,19 @@
+{
+  "name": "@ecommerce-platform/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./sku": "./src/sku.ts"
+  },
+  "scripts": {
+    "lint": "vp lint .",
+    "format": "vp fmt . --write",
+    "format:check": "vp fmt . --check",
+    "check-types": "vp check --no-fmt --no-lint"
+  },
+  "devDependencies": {
+    "@ecommerce-platform/config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

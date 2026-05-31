@@ -8,15 +8,19 @@ import {
   productAttributeValues,
   productCategories,
   productCollections,
+  bundleComponents,
+  products,
+  digitalAssets,
   productMedia,
   productTypeAttributes,
   productTypes,
   variantAttributeOverrides,
   variantAttributeValues,
   variantInventory,
+  variantPrices,
   variants,
 } from "@ecommerce-platform/db/schema";
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import type {
   AttributeOptionRow,
   AttributeRow,
@@ -48,6 +52,7 @@ export async function hydrateProduct(
     variantRows,
     productCategoryRows,
     productCollectionRows,
+    digitalAssetRows,
   ] = await Promise.all([
       db
         .select()
@@ -89,6 +94,11 @@ export async function hydrateProduct(
         .innerJoin(collections, eq(collections.id, productCollections.collectionId))
         .where(eq(productCollections.productId, product.id))
         .orderBy(asc(productCollections.sortOrder), asc(collections.name)),
+      db
+        .select()
+        .from(digitalAssets)
+        .where(eq(digitalAssets.productId, product.id))
+        .orderBy(asc(digitalAssets.sortOrder), asc(digitalAssets.name)),
     ]);
 
   const hydratedVariants = await hydrateVariants(
@@ -108,6 +118,7 @@ export async function hydrateProduct(
     variants: hydratedVariants,
     categories: productCategoryRows.map((row) => row.category),
     collections: productCollectionRows.map((row) => row.collection),
+    digitalAssets: digitalAssetRows,
   };
 }
 
@@ -151,7 +162,8 @@ async function hydrateVariants(variantRows: VariantRow[]): Promise<VariantView[]
   }
 
   const variantIds = variantRows.map((variant) => variant.id);
-  const [inventoryRows, attributeRows, overrideRows] = await Promise.all([
+  const [inventoryRows, attributeRows, overrideRows, bundleComponentRows, variantPriceRows] =
+    await Promise.all([
     db.select().from(variantInventory).where(inArray(variantInventory.variantId, variantIds)),
     db
       .select({
@@ -175,6 +187,16 @@ async function hydrateVariants(variantRows: VariantRow[]): Promise<VariantView[]
       .leftJoin(attributeOptions, eq(attributeOptions.id, variantAttributeOverrides.optionId))
       .where(inArray(variantAttributeOverrides.variantId, variantIds))
       .orderBy(asc(attributes.name)),
+    db
+      .select()
+      .from(bundleComponents)
+      .where(inArray(bundleComponents.bundleVariantId, variantIds))
+      .orderBy(asc(bundleComponents.sortOrder)),
+    db
+      .select()
+      .from(variantPrices)
+      .where(inArray(variantPrices.variantId, variantIds))
+      .orderBy(desc(variantPrices.priority), asc(variantPrices.minQuantity)),
   ]);
 
   const inventoryByVariantId = new Map<string, VariantInventoryRow>();
@@ -183,6 +205,8 @@ async function hydrateVariants(variantRows: VariantRow[]): Promise<VariantView[]
     { attribute: AttributeRow; option: AttributeOptionRow }[]
   >();
   const overridesByVariantId = new Map<string, TypedVariantAttributeOverrideView[]>();
+  const bundleComponentsByVariantId = new Map<string, (typeof bundleComponentRows)[number][]>();
+  const pricesByVariantId = new Map<string, (typeof variantPriceRows)[number][]>();
 
   for (const inventory of inventoryRows) {
     inventoryByVariantId.set(inventory.variantId, inventory);
@@ -200,10 +224,56 @@ async function hydrateVariants(variantRows: VariantRow[]): Promise<VariantView[]
     overridesByVariantId.set(row.value.variantId, values);
   }
 
+  const componentVariantIds = [...new Set(bundleComponentRows.map((row) => row.componentVariantId))];
+  const componentDetailsByVariantId = new Map<
+    string,
+    { sku: string; productId: string; productName: string; productSlug: string }
+  >();
+
+  if (componentVariantIds.length > 0) {
+    const componentRows = await db
+      .select({
+        variantId: variants.id,
+        sku: variants.sku,
+        productId: products.id,
+        productName: products.name,
+        productSlug: products.slug,
+      })
+      .from(variants)
+      .innerJoin(products, eq(products.id, variants.productId))
+      .where(inArray(variants.id, componentVariantIds));
+
+    for (const row of componentRows) {
+      componentDetailsByVariantId.set(row.variantId, {
+        sku: row.sku,
+        productId: row.productId,
+        productName: row.productName,
+        productSlug: row.productSlug,
+      });
+    }
+  }
+
+  for (const row of bundleComponentRows) {
+    const values = bundleComponentsByVariantId.get(row.bundleVariantId) ?? [];
+    values.push({
+      ...row,
+      component: componentDetailsByVariantId.get(row.componentVariantId) ?? null,
+    });
+    bundleComponentsByVariantId.set(row.bundleVariantId, values);
+  }
+
+  for (const row of variantPriceRows) {
+    const values = pricesByVariantId.get(row.variantId) ?? [];
+    values.push(row);
+    pricesByVariantId.set(row.variantId, values);
+  }
+
   return variantRows.map((variant) => ({
     ...variant,
     inventory: inventoryByVariantId.get(variant.id) ?? null,
     attributes: attributesByVariantId.get(variant.id) ?? [],
     attributeOverrides: overridesByVariantId.get(variant.id) ?? [],
+    bundleComponents: bundleComponentsByVariantId.get(variant.id) ?? [],
+    prices: pricesByVariantId.get(variant.id) ?? [],
   }));
 }

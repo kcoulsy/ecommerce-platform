@@ -33,6 +33,19 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SanitizedHtml } from "@/components/sanitized-html";
+import { BundleComponentsEditor } from "@/components/bundle-components-editor";
+import { SkuField } from "@/components/sku-field";
+import { VariantPriceRulesEditor } from "@/components/variant-price-rules-editor";
+import {
+  amountToCents,
+  centsToAmount,
+  priceRuleFromApi,
+  priceRuleToPayload,
+  toOptionalInteger,
+  type BundleComponentFormValue,
+  type VariantPriceRuleFormValue,
+} from "@/lib/catalog-form";
 import { Edit2Icon, PlusIcon, Trash2Icon } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/products/$productId")({
@@ -55,6 +68,8 @@ type VariantFormValues = {
   lowStockThreshold: string;
   selectedOptions: Record<string, string>;
   attributeOverrides: VariantAttributeOverrideValue[];
+  bundleComponents: BundleComponentFormValue[];
+  priceRules: VariantPriceRuleFormValue[];
 };
 
 type VariantAttributeOverrideValue = {
@@ -191,10 +206,28 @@ function ProductDetailPage() {
                 </div>
                 <DetailRow label="Name" value={product.name} />
                 <DetailRow label="Slug" value={product.slug} />
+                <DetailRow label="Kind" value={product.kind} />
+                <DetailRow
+                  label="Requires shipping"
+                  value={product.requiresShipping ? "Yes" : "No"}
+                />
+                <DetailRow
+                  label="Track inventory"
+                  value={product.trackInventory ? "Yes" : "No"}
+                />
+                {(product.digitalAssets ?? []).length > 0 ? (
+                  <DetailRow
+                    label="Digital assets"
+                    value={String(product.digitalAssets.length)}
+                  />
+                ) : null}
                 {product.description && (
                   <div>
                     <span className="text-muted-foreground">Description</span>
-                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{product.description}</p>
+                    <SanitizedHtml
+                      html={product.description}
+                      className="prose prose-sm mt-1 max-w-none text-muted-foreground dark:prose-invert"
+                    />
                   </div>
                 )}
                 <Separator />
@@ -247,6 +280,7 @@ function ProductDetailPage() {
                   <TableHead>Stock</TableHead>
                   <TableHead>Available</TableHead>
                   <TableHead>Policy</TableHead>
+                  <TableHead>Extras</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="w-[120px] text-right">Actions</TableHead>
                 </TableRow>
@@ -272,6 +306,24 @@ function ProductDetailPage() {
                     <TableCell>{variant.inventory ? variant.inventory.available : "-"}</TableCell>
                     <TableCell>
                       <Badge variant="secondary">{policyLabel(variant.inventoryPolicy)}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {(variant.bundleComponents ?? []).length > 0 ? (
+                          <Badge variant="outline">
+                            {(variant.bundleComponents ?? []).length} components
+                          </Badge>
+                        ) : null}
+                        {(variant.prices ?? []).length > 0 ? (
+                          <Badge variant="outline">
+                            {(variant.prices ?? []).length} price rules
+                          </Badge>
+                        ) : null}
+                        {(variant.bundleComponents ?? []).length === 0 &&
+                        (variant.prices ?? []).length === 0
+                          ? "-"
+                          : null}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <Badge variant={variant.active ? "default" : "secondary"}>
@@ -303,7 +355,7 @@ function ProductDetailPage() {
                 ))}
                 {variants.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center text-muted-foreground">
+                    <TableCell colSpan={10} className="text-center text-muted-foreground">
                       No variants found
                     </TableCell>
                   </TableRow>
@@ -435,6 +487,8 @@ function ProductDetailPage() {
 
       <VariantDialog
         productId={productId}
+        productSlug={product.slug}
+        productKind={product.kind}
         attributes={variantOptionAttributes}
         productAttributes={dynamicAttributes}
         mode={variantDialog?.mode ?? "create"}
@@ -448,6 +502,8 @@ function ProductDetailPage() {
 
 function VariantDialog({
   productId,
+  productSlug,
+  productKind,
   attributes,
   productAttributes,
   mode,
@@ -456,6 +512,8 @@ function VariantDialog({
   onClose,
 }: {
   productId: string;
+  productSlug: string;
+  productKind: string;
   attributes: any[];
   productAttributes: any[];
   mode: "create" | "edit";
@@ -479,14 +537,14 @@ function VariantDialog({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const validationErrors = validateVariant(values, attributes, productAttributes);
+    const validationErrors = validateVariant(values, attributes, productAttributes, productKind);
 
     if (validationErrors.length > 0) {
       setErrors(validationErrors);
       return;
     }
 
-    const variantPayload = toVariantPayload(values, attributes, productAttributes);
+    const variantPayload = toVariantPayload(values, attributes, productAttributes, productKind);
     const inventoryPayload = toInventoryPayload(values);
 
     try {
@@ -527,13 +585,15 @@ function VariantDialog({
           )}
 
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="SKU" htmlFor="variant-sku">
-              <Input
+            <div className="md:col-span-2">
+              <SkuField
                 id="variant-sku"
+                slug={productSlug}
                 value={values.sku}
-                onChange={(event) => setValues((current) => ({ ...current, sku: event.target.value }))}
+                exceptVariantId={variant?.id}
+                onChange={(sku) => setValues((current) => ({ ...current, sku }))}
               />
-            </Field>
+            </div>
             <Field label="Currency" htmlFor="variant-currency">
               <Input
                 id="variant-currency"
@@ -590,16 +650,42 @@ function VariantDialog({
             </Field>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
-            <Field label="Weight Grams" htmlFor="variant-weight">
-              <Input
-                id="variant-weight"
-                type="number"
-                min={0}
-                value={values.weightGrams}
-                onChange={(event) => setValues((current) => ({ ...current, weightGrams: event.target.value }))}
+          {productKind === "bundle" ? (
+            <div className="space-y-2">
+              <Label>Bundle components</Label>
+              <BundleComponentsEditor
+                components={values.bundleComponents}
+                excludeProductId={productId}
+                onChange={(bundleComponents) =>
+                  setValues((current) => ({ ...current, bundleComponents }))
+                }
               />
-            </Field>
+            </div>
+          ) : null}
+
+          <div className="space-y-2">
+            <Label>Price rules</Label>
+            <VariantPriceRulesEditor
+              rules={values.priceRules}
+              defaultCurrency={values.currency}
+              onChange={(priceRules) => setValues((current) => ({ ...current, priceRules }))}
+            />
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            {productKind !== "bundle" ? (
+              <Field label="Weight Grams" htmlFor="variant-weight">
+                <Input
+                  id="variant-weight"
+                  type="number"
+                  min={0}
+                  value={values.weightGrams}
+                  onChange={(event) =>
+                    setValues((current) => ({ ...current, weightGrams: event.target.value }))
+                  }
+                />
+              </Field>
+            ) : null}
             <Field label="Quantity On Hand" htmlFor="variant-quantity-on-hand">
               <Input
                 id="variant-quantity-on-hand"
@@ -877,6 +963,14 @@ function initialVariantValues(variant?: any): VariantFormValues {
         booleanValue: override.value.booleanValue ?? false,
         optionId: override.value.option?.id ?? "",
       })) ?? [],
+    bundleComponents:
+      variant?.bundleComponents?.map((component: any) => ({
+        componentVariantId: component.componentVariantId,
+        quantity: String(component.quantity ?? 1),
+        componentSku: component.componentSku ?? null,
+        componentProductName: component.componentProductName ?? null,
+      })) ?? [],
+    priceRules: variant?.prices?.map(priceRuleFromApi) ?? [],
   };
 }
 
@@ -890,7 +984,12 @@ function emptyOverrideValue(attributeId: string): VariantAttributeOverrideValue 
   };
 }
 
-function validateVariant(values: VariantFormValues, attributes: any[], productAttributes: any[]) {
+function validateVariant(
+  values: VariantFormValues,
+  attributes: any[],
+  productAttributes: any[],
+  productKind: string,
+) {
   const errors: string[] = [];
 
   if (!values.sku.trim()) errors.push("SKU is required.");
@@ -920,10 +1019,29 @@ function validateVariant(values: VariantFormValues, attributes: any[], productAt
     }
   }
 
+  if (productKind === "bundle" && values.bundleComponents.length === 0) {
+    errors.push("Bundle variants must include at least one component.");
+  }
+
+  for (const [index, rule] of values.priceRules.entries()) {
+    if (amountToCents(rule.price) == null) {
+      errors.push(`Price rule ${index + 1} must have a valid price.`);
+    }
+  }
+
   return errors;
 }
 
-function toVariantPayload(values: VariantFormValues, attributes: any[], productAttributes: any[]) {
+function toVariantPayload(
+  values: VariantFormValues,
+  attributes: any[],
+  productAttributes: any[],
+  productKind: string,
+) {
+  const priceRules = values.priceRules
+    .map(priceRuleToPayload)
+    .filter((rule): rule is NonNullable<typeof rule> => rule != null);
+
   return {
     sku: values.sku.trim(),
     price: amountToCents(values.price)!,
@@ -940,6 +1058,15 @@ function toVariantPayload(values: VariantFormValues, attributes: any[], productA
       attributeId: attribute.id,
       optionId: values.selectedOptions[attribute.id],
     })),
+    bundleComponents:
+      productKind === "bundle"
+        ? values.bundleComponents.map((component, index) => ({
+            componentVariantId: component.componentVariantId,
+            quantity: toOptionalInteger(component.quantity, 1) ?? 1,
+            sortOrder: index,
+          }))
+        : undefined,
+    prices: priceRules,
   };
 }
 
@@ -970,24 +1097,6 @@ function toInventoryPayload(values: VariantFormValues) {
     lowStockThreshold: toOptionalInteger(values.lowStockThreshold, 0),
     inventoryPolicy: values.inventoryPolicy,
   };
-}
-
-function amountToCents(value: string) {
-  const trimmed = value.trim();
-  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
-  return Math.round(Number(trimmed) * 100);
-}
-
-function centsToAmount(value: number) {
-  return (value / 100).toFixed(2);
-}
-
-function toOptionalInteger(value: string, fallback?: number) {
-  const trimmed = value.trim();
-  if (!trimmed && fallback !== undefined) return fallback;
-  if (!trimmed) return undefined;
-  const number = Number(trimmed);
-  return Number.isInteger(number) && number >= 0 ? number : null;
 }
 
 function toOptionalNumber(value: string) {

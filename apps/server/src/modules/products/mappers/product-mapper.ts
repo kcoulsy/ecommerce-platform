@@ -5,7 +5,11 @@ import { mapCollection } from "./collection-mapper";
 import { mapMedia } from "./media-mapper";
 import { mapVariant } from "./variant-mapper";
 
-export function mapProduct(product: ProductView) {
+type MapProductOptions = {
+  redactDigitalAssetUrls?: boolean;
+};
+
+export function mapProduct(product: ProductView, options?: MapProductOptions) {
   return {
     id: product.id,
     name: product.name,
@@ -24,6 +28,14 @@ export function mapProduct(product: ProductView) {
     variants: product.variants.map(mapVariant),
     categories: product.categories.map(mapCategory),
     collections: product.collections.map(mapCollection),
+    digitalAssets: product.digitalAssets.map((asset) => ({
+      id: asset.id,
+      name: asset.name,
+      ...(options?.redactDigitalAssetUrls ? {} : { url: asset.url }),
+      deliveryType: asset.deliveryType,
+      sortOrder: asset.sortOrder,
+      ...(options?.redactDigitalAssetUrls ? {} : { maxDownloads: asset.maxDownloads }),
+    })),
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),
   };

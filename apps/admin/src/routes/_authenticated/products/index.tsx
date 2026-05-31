@@ -36,7 +36,7 @@ type ProductSummary = {
   name: string;
   slug: string;
   status: "draft" | "active" | "archived";
-  kind: "physical" | "digital" | "service";
+  kind: "physical" | "digital" | "service" | "bundle";
   trackInventory: boolean;
   productType?: { id: string; name: string } | null;
   variants?: Array<{
@@ -137,6 +137,7 @@ function ProductsIndexPage() {
             <SelectItem value="physical">Physical</SelectItem>
             <SelectItem value="digital">Digital</SelectItem>
             <SelectItem value="service">Service</SelectItem>
+            <SelectItem value="bundle">Bundle</SelectItem>
           </SelectContent>
         </Select>
         <Select value={productType} onValueChange={(v) => setProductType(v ?? "all")}>

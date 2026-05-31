@@ -10,6 +10,7 @@ import {
 } from "@ecommerce-platform/db/schema";
 import { getProductByIdOrSlug } from "../queries/get-product-by-id-or-slug";
 import { conflict, notFound } from "../../../lib/api-error";
+import { defaultSku } from "@ecommerce-platform/shared/sku";
 import type { createProductSchema } from "../routes/schemas";
 import { replaceProductAssignments } from "./assignments";
 import {
@@ -19,6 +20,10 @@ import {
   ensureVariantSkuAvailable,
   signatureFor,
 } from "./helpers";
+import { replaceBundleComponents } from "../../catalog/bundles";
+import { replaceDigitalAssets } from "../../catalog/digital-entitlements";
+import { normalizeProductMetadata } from "../../catalog/product-metadata";
+import { replaceVariantPrices } from "../../catalog/variant-prices";
 import { validateAttributeValues, type ValidatedAttributeValue } from "./attribute-values";
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
@@ -31,8 +36,10 @@ export async function createProduct(input: CreateProductInput) {
   await assertProductType(input.productTypeId);
 
   const productId = createId("prod");
+  const metadata = normalizeProductMetadata(input);
   const variantInputs = normalizeProductVariants(input);
   const preparedVariants = await prepareVariants(variantInputs);
+  const createdVariants: { variantId: string; prepared: (typeof preparedVariants)[number] }[] = [];
 
   await db.transaction(async (tx) => {
     await tx.insert(products).values({
@@ -41,9 +48,9 @@ export async function createProduct(input: CreateProductInput) {
       slug: input.slug,
       description: input.description,
       productTypeId: input.productTypeId,
-      kind: input.kind,
-      requiresShipping: input.requiresShipping,
-      trackInventory: input.trackInventory,
+      kind: metadata.kind,
+      requiresShipping: metadata.requiresShipping,
+      trackInventory: metadata.trackInventory,
       status: input.status,
       seoTitle: input.seoTitle,
       seoDescription: input.seoDescription,
@@ -65,6 +72,7 @@ export async function createProduct(input: CreateProductInput) {
 
     for (const prepared of preparedVariants) {
       const variantId = createId("var");
+      createdVariants.push({ variantId, prepared });
       await tx.insert(variants).values({
         id: variantId,
         productId,
@@ -113,8 +121,23 @@ export async function createProduct(input: CreateProductInput) {
           })),
         );
       }
+
     }
   });
+
+  for (const { variantId, prepared } of createdVariants) {
+    if (metadata.kind === "bundle" && prepared.input.bundleComponents?.length) {
+      await replaceBundleComponents(variantId, prepared.input.bundleComponents);
+    }
+
+    if (prepared.input.prices?.length) {
+      await replaceVariantPrices(variantId, prepared.input.prices);
+    }
+  }
+
+  if (input.digitalAssets.length > 0) {
+    await replaceDigitalAssets(productId, input.digitalAssets);
+  }
 
   await createSearchJob({
     jobType: "product_reindex",
@@ -205,10 +228,3 @@ async function prepareVariants(variantInputs: ProductVariantInput[]) {
   );
 }
 
-function defaultSku(slug: string) {
-  return slug
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 120);
-}

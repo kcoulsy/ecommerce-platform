@@ -364,4 +364,161 @@ describe("product routes", () => {
       error: { code: "PRODUCT_NOT_FOUND", message: "Product not found" },
     });
   });
+
+  test("suggests unique SKUs and uploads product images", async () => {
+    const created = await createProduct({
+      name: "SKU Tee",
+      slug: "sku-tee",
+      status: "active",
+      variants: [{ sku: "SKU-TEE-AAAA", price: 1000, currency: "USD" }],
+    });
+
+    const suggest = await app.request("/v1/admin/products/suggest-sku?slug=sku-tee", {
+      headers: adminHeaders,
+    });
+    expect(suggest.status).toBe(200);
+    const suggestBody = await json<{ data: { sku: string } }>(suggest);
+    expect(suggestBody.data.sku).toMatch(/^SKU-TEE-[A-Z0-9-]+$/);
+    expect(suggestBody.data.sku).not.toBe("SKU-TEE-AAAA");
+
+    const variantId = created.data.variants[0]?.id;
+    expect(variantId).toBeDefined();
+
+    const exceptVariant = await app.request(
+      `/v1/admin/products/suggest-sku?slug=sku-tee&exceptVariantId=${variantId}`,
+      { headers: adminHeaders },
+    );
+    expect(exceptVariant.status).toBe(200);
+    const exceptBody = await json<{ data: { sku: string } }>(exceptVariant);
+    expect(exceptBody.data.sku).toMatch(/^SKU-TEE-[A-Z0-9-]+$/);
+
+    const formData = new FormData();
+    formData.set("file", new File([new Uint8Array([137, 80, 78, 71])], "product.png", { type: "image/png" }));
+    const upload = await app.request("/v1/admin/products/media/upload", {
+      method: "POST",
+      headers: { "x-test-user-id": "admin-user" },
+      body: formData,
+    });
+    expect(upload.status).toBe(201);
+    const uploadBody = await json<{ data: { url: string; storageKey: string } }>(upload);
+    expect(uploadBody.data.url).toMatch(/^https?:\/\//);
+    expect(uploadBody.data.storageKey).toContain("products/uploads");
+
+    const digitalFormData = new FormData();
+    digitalFormData.set(
+      "file",
+      new File([new Uint8Array([37, 80, 68, 70])], "guide.pdf", { type: "application/pdf" }),
+    );
+    const digitalUpload = await app.request("/v1/admin/products/digital/upload", {
+      method: "POST",
+      headers: { "x-test-user-id": "admin-user" },
+      body: digitalFormData,
+    });
+    expect(digitalUpload.status).toBe(201);
+    const digitalUploadBody = await json<{ data: { url: string; storageKey: string; fileName: string } }>(
+      digitalUpload,
+    );
+    expect(digitalUploadBody.data.fileName).toBe("guide.pdf");
+  });
+
+  test("creates catalog extension products and redacts digital asset URLs on storefront reads", async () => {
+    const component = await createProduct({
+      name: "Component Tee",
+      slug: "component-tee",
+      status: "active",
+      variants: [
+        {
+          sku: "COMP-TEE",
+          price: 1500,
+          currency: "USD",
+          inventory: {
+            quantityOnHand: 10,
+            quantityReserved: 0,
+            inventoryPolicy: "deny_when_out_of_stock",
+            lowStockThreshold: 0,
+          },
+        },
+      ],
+    });
+    const componentVariantId = component.data.variants[0]!.id;
+
+    const bundle = await createProduct({
+      name: "Starter Bundle",
+      slug: "starter-bundle",
+      kind: "bundle",
+      status: "active",
+      variants: [
+        {
+          sku: "BUNDLE-STARTER",
+          price: 4000,
+          currency: "USD",
+          bundleComponents: [{ componentVariantId, quantity: 2 }],
+          inventory: {
+            quantityOnHand: 0,
+            quantityReserved: 0,
+            inventoryPolicy: "deny_when_out_of_stock",
+            lowStockThreshold: 0,
+          },
+        },
+      ],
+    });
+
+    expect(bundle.data.variants[0]?.bundleComponents).toHaveLength(1);
+
+    const digital = await createProduct({
+      name: "Digital Guide",
+      slug: "digital-guide",
+      kind: "digital",
+      status: "active",
+      requiresShipping: false,
+      trackInventory: false,
+      digitalAssets: [
+        {
+          name: "Guide PDF",
+          url: "https://cdn.example.com/guide.pdf",
+          deliveryType: "download",
+          maxDownloads: 3,
+        },
+      ],
+      variants: [
+        {
+          sku: "GUIDE-DIGITAL",
+          price: 999,
+          currency: "USD",
+          prices: [
+            {
+              currency: "USD",
+              minQuantity: 2,
+              price: 799,
+              priority: 1,
+            },
+          ],
+          inventory: {
+            quantityOnHand: 0,
+            quantityReserved: 0,
+            inventoryPolicy: "allow_backorder",
+            lowStockThreshold: 0,
+          },
+        },
+      ],
+    });
+
+    expect(digital.data.digitalAssets).toHaveLength(1);
+    expect(digital.data.variants[0]?.prices).toHaveLength(1);
+
+    const adminDetail = await app.request(`/v1/admin/products/${digital.data.id}`, {
+      headers: adminHeaders,
+    });
+    expect(adminDetail.status).toBe(200);
+    const adminBody = await json<{ data: { digitalAssets: { url: string }[] } }>(adminDetail);
+    expect(adminBody.data.digitalAssets[0]?.url).toBe("https://cdn.example.com/guide.pdf");
+
+    const storefrontDetail = await app.request("/v1/products/digital-guide");
+    expect(storefrontDetail.status).toBe(200);
+    const storefrontBody = await json<{ data: { digitalAssets: Array<{ id: string; name: string; url?: string }> } }>(
+      storefrontDetail,
+    );
+    expect(storefrontBody.data.digitalAssets[0]?.name).toBe("Guide PDF");
+    expect(storefrontBody.data.digitalAssets[0]?.url).toBeUndefined();
+  });
 });

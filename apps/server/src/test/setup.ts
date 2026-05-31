@@ -108,6 +108,10 @@ async function clearDatabase() {
   await db.delete(schema.customerAddresses);
   await db.delete(schema.customers);
   await db.delete(schema.marketingContacts);
+  await db.delete(schema.orderEntitlements);
+  await db.delete(schema.digitalAssets);
+  await db.delete(schema.bundleComponents);
+  await db.delete(schema.variantPrices);
   await db.delete(schema.variantAttributeOverrides);
   await db.delete(schema.variantAttributeValues);
   await db.delete(schema.variantInventory);

@@ -11,11 +11,14 @@ import { ArrowLeft } from "lucide-react";
 
 import { ErrorState, PageLoadingState } from "@/modules/shared/components/async-state";
 
-import { useOrderQuery } from "../hooks";
+import { API_BASE } from "@/modules/shared/api";
+
+import { useMyDownloadsQuery, useOrderQuery } from "../hooks";
 import { formatCurrency, formatDate } from "./account-orders-page";
 
 export function AccountOrderDetailPage({ orderId }: { orderId: string }) {
   const orderQuery = useOrderQuery(orderId);
+  const downloadsQuery = useMyDownloadsQuery(orderId);
 
   if (orderQuery.isPending) {
     return <PageLoadingState />;
@@ -36,6 +39,7 @@ export function AccountOrderDetailPage({ orderId }: { orderId: string }) {
   }
 
   const order = orderQuery.data;
+  const downloads = downloadsQuery.data ?? [];
 
   return (
     <div className="grid gap-6">
@@ -55,26 +59,43 @@ export function AccountOrderDetailPage({ orderId }: { orderId: string }) {
         </CardHeader>
         <CardContent>
           <div className="divide-y divide-border">
-            {order.items.map((item) => (
-              <div key={item.id} className="flex gap-4 py-4 first:pt-0 last:pb-0">
-                <div className="h-20 w-20 shrink-0 overflow-hidden bg-muted">
-                  {item.imageUrl ? (
-                    <img
-                      src={item.imageUrl}
-                      alt={item.productName}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : null}
+            {order.items.map((item) => {
+              const itemDownloads = downloads.filter(
+                (download) => download.orderItemId === item.id,
+              );
+
+              return (
+                <div key={item.id} className="flex gap-4 py-4 first:pt-0 last:pb-0">
+                  <div className="h-20 w-20 shrink-0 overflow-hidden bg-muted">
+                    {item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.productName}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : null}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{item.productName}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {item.variantTitle} · Qty {item.quantity}
+                    </p>
+                    <p className="mt-2 text-sm">{formatCurrency(item.lineTotal, item.currency)}</p>
+                    {itemDownloads.length > 0 ? (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {itemDownloads.map((download) => (
+                          <Button key={download.id} variant="outline" size="sm" asChild>
+                            <a href={downloadUrl(download.accessToken)}>
+                              Download {download.assetName}
+                            </a>
+                          </Button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{item.productName}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {item.variantTitle} · Qty {item.quantity}
-                  </p>
-                  <p className="mt-2 text-sm">{formatCurrency(item.lineTotal, item.currency)}</p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </CardContent>
       </Card>
@@ -95,6 +116,10 @@ export function AccountOrderDetailPage({ orderId }: { orderId: string }) {
       </Card>
     </div>
   );
+}
+
+function downloadUrl(accessToken: string) {
+  return new URL(`/v1/downloads/${accessToken}`, API_BASE).toString();
 }
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {

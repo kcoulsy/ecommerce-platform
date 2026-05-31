@@ -18,7 +18,7 @@ type ListProductsInput = {
   category?: string;
   collection?: string;
   status?: "draft" | "active" | "archived";
-  kind?: "physical" | "digital" | "service";
+  kind?: "physical" | "digital" | "service" | "bundle";
   productType?: string;
   q?: string;
   stock?: "in_stock" | "out_of_stock" | "low_stock" | "untracked";

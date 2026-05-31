@@ -3,7 +3,7 @@ import { inventoryPolicySchema } from "../../inventory/schemas";
 import { z } from "@hono/zod-openapi";
 
 export const productStatusSchema = z.enum(["draft", "active", "archived"]);
-export const productKindSchema = z.enum(["physical", "digital", "service"]);
+export const productKindSchema = z.enum(["physical", "digital", "service", "bundle"]);
 export const attributeValueTypeSchema = z.enum(["text", "number", "boolean", "option"]);
 export const attributeScopeSchema = z.enum(["product", "variant", "both"]);
 
@@ -60,6 +60,31 @@ const dimensionsInputSchema = z
   })
   .optional();
 
+const bundleComponentInputSchema = z.object({
+  componentVariantId: z.string().min(1),
+  quantity: z.number().int().min(1),
+  sortOrder: z.number().int().min(0).optional(),
+});
+
+const variantPriceRuleInputSchema = z.object({
+  currency: z.string().length(3),
+  countryCode: z.string().length(2).optional(),
+  minQuantity: z.number().int().min(1).default(1),
+  price: z.number().int().min(0),
+  compareAtPrice: z.number().int().min(0).optional(),
+  startsAt: z.coerce.date().optional(),
+  endsAt: z.coerce.date().optional(),
+  priority: z.number().int().min(0).default(0),
+});
+
+const digitalAssetInputSchema = z.object({
+  name: z.string().min(1).max(160),
+  url: z.url(),
+  deliveryType: z.enum(["download", "url", "license"]).default("download"),
+  sortOrder: z.number().int().min(0).default(0),
+  maxDownloads: z.number().int().min(1).nullable().optional(),
+});
+
 const variantInputSchema = z.object({
   id: z.string().min(1).optional(),
   sku: z.string().min(1).max(120),
@@ -75,6 +100,8 @@ const variantInputSchema = z.object({
   attributeOverrides: z.array(typedAttributeValueInputSchema).default([]),
   attributes: z.array(variantOptionInputSchema).default([]),
   inventory: variantInventoryInputSchema,
+  bundleComponents: z.array(bundleComponentInputSchema).optional(),
+  prices: z.array(variantPriceRuleInputSchema).optional(),
 });
 
 export const createProductSchema = z.object({
@@ -93,7 +120,8 @@ export const createProductSchema = z.object({
   variants: z.array(variantInputSchema).optional(),
   categoryIds: z.array(z.string().min(1)).default([]),
   collectionIds: z.array(z.string().min(1)).default([]),
-}).strict();
+  digitalAssets: z.array(digitalAssetInputSchema).default([]),
+});
 
 export const updateProductSchema = createProductSchema.partial().extend({
   media: z.array(mediaInputSchema).optional(),
@@ -101,6 +129,7 @@ export const updateProductSchema = createProductSchema.partial().extend({
   variants: z.array(variantInputSchema).optional(),
   categoryIds: z.array(z.string().min(1)).optional(),
   collectionIds: z.array(z.string().min(1)).optional(),
+  digitalAssets: z.array(digitalAssetInputSchema).optional(),
 });
 
 export const createVariantSchema = variantInputSchema;
@@ -119,6 +148,8 @@ export const updateVariantSchema = z.object({
   isDefault: z.boolean().optional(),
   attributeOverrides: z.array(typedAttributeValueInputSchema).optional(),
   attributes: z.array(variantOptionInputSchema).optional(),
+  bundleComponents: z.array(bundleComponentInputSchema).optional(),
+  prices: z.array(variantPriceRuleInputSchema).optional(),
 });
 
 export const upsertAttributeSchema = z.object({

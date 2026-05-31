@@ -1,15 +1,27 @@
 import { db } from "@ecommerce-platform/db";
 import { promotionCoupons, promotions } from "@ecommerce-platform/db/schema";
 import { and, eq } from "drizzle-orm";
+import {
+  cartHasShippableItems,
+  cartRequiresShipping,
+  type ProductKind,
+} from "../catalog/product-metadata";
 import { conflict } from "../../lib/api-error";
 import { normalizeCouponCode } from "./mutations/helpers";
+
+export type PriceableCartItem = {
+  unitPrice: number;
+  quantity: number;
+  kind?: ProductKind;
+  requiresShipping?: boolean;
+};
 
 export type PriceableCart = {
   currency: string;
   couponCode: string | null;
   shippingAddress?: { country?: string; postalCode?: string; region?: string } | null;
   shippingMethod?: { id?: string; name?: string } | null;
-  items: { unitPrice: number; quantity: number }[];
+  items: PriceableCartItem[];
 };
 
 export type PricingResult = {
@@ -23,9 +35,10 @@ export type PricingResult = {
 export async function calculatePricing(cart: PriceableCart): Promise<PricingResult> {
   const subtotal = cart.items.reduce((total, item) => total + item.unitPrice * item.quantity, 0);
   const discountTotal = await calculateDiscountTotal(cart, subtotal);
-  const shippingTotal = calculateShippingTotal(cart, subtotal - discountTotal);
-  const taxTotal = calculateTaxTotal(cart, subtotal - discountTotal + shippingTotal);
-  const total = Math.max(subtotal - discountTotal + shippingTotal + taxTotal, 0);
+  const discountedSubtotal = subtotal - discountTotal;
+  const shippingTotal = calculateShippingTotal(cart, discountedSubtotal);
+  const taxTotal = calculateTaxTotal(cart, discountedSubtotal, shippingTotal);
+  const total = Math.max(discountedSubtotal + shippingTotal + taxTotal, 0);
 
   return { subtotal, discountTotal, shippingTotal, taxTotal, total };
 }
@@ -93,7 +106,20 @@ async function calculateDiscountTotal(cart: PriceableCart, subtotal: number) {
 }
 
 function calculateShippingTotal(cart: PriceableCart, discountedSubtotal: number) {
+  const metadata = cart.items.map((item) => ({
+    requiresShipping: item.requiresShipping ?? true,
+    kind: item.kind ?? "physical",
+  }));
+
+  if (!cartRequiresShipping(metadata)) {
+    return 0;
+  }
+
   if (!cart.shippingMethod?.id) {
+    return 0;
+  }
+
+  if (cart.shippingMethod.id === "digital") {
     return 0;
   }
 
@@ -108,10 +134,19 @@ function calculateShippingTotal(cart: PriceableCart, discountedSubtotal: number)
   return 500;
 }
 
-function calculateTaxTotal(cart: PriceableCart, taxableAmount: number) {
-  if (cart.shippingAddress?.country === "GB") {
-    return Math.floor(taxableAmount * 0.2);
+function calculateTaxTotal(cart: PriceableCart, discountedSubtotal: number, shippingTotal: number) {
+  if (cart.shippingAddress?.country !== "GB") {
+    return 0;
   }
 
-  return 0;
+  const metadata = cart.items.map((item) => ({
+    requiresShipping: item.requiresShipping ?? true,
+    kind: item.kind ?? "physical",
+  }));
+
+  if (cartHasShippableItems(metadata)) {
+    return Math.floor((discountedSubtotal + shippingTotal) * 0.2);
+  }
+
+  return Math.floor(discountedSubtotal * 0.2);
 }

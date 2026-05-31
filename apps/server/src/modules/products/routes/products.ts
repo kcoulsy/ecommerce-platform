@@ -2,9 +2,12 @@
 import { mapProduct, mapProductSummary } from "../mappers";
 import { archiveProduct } from "../mutations/archive-product";
 import { createProduct } from "../mutations/create-product";
+import { uploadDigitalAsset } from "../mutations/upload-digital-asset";
+import { uploadProductMedia } from "../mutations/upload-product-media";
 import { updateProduct } from "../mutations/update-product";
 import { getProductByIdOrSlug } from "../queries/get-product-by-id-or-slug";
 import { listProducts } from "../queries/list-products";
+import { suggestSku } from "../queries/suggest-sku";
 import {
   createRoute,
   dataResponseSchema,
@@ -34,6 +37,20 @@ const idParamsSchema = z.object({
       param: { name: "id", in: "path" },
       example: "prod_123",
     }),
+});
+
+const suggestSkuQuerySchema = z.object({
+  slug: z.string().min(1).max(180),
+  exceptVariantId: z.string().min(1).optional(),
+});
+
+const uploadMediaResponseSchema = z.object({
+  url: z.url(),
+  storageKey: z.string().min(1),
+});
+
+const uploadDigitalResponseSchema = uploadMediaResponseSchema.extend({
+  fileName: z.string().min(1),
 });
 
 export const productRoutes = new OpenAPIHono();
@@ -82,7 +99,7 @@ productRoutes.openapi(
       storefrontOnly: true,
     });
 
-    return c.json({ data: mapProduct(product) }, 200);
+    return c.json({ data: mapProduct(product, { redactDigitalAssetUrls: true }) }, 200);
   },
 );
 
@@ -109,6 +126,63 @@ productRoutes.openapi(
       },
       200,
     );
+  },
+);
+
+productRoutes.openapi(
+  createRoute({
+    method: "get",
+    path: "/admin/products/suggest-sku",
+    middleware: queryValidator(suggestSkuQuerySchema),
+    request: { query: suggestSkuQuerySchema },
+    responses: {
+      200: {
+        content: jsonContent(z.object({ data: z.object({ sku: z.string() }) })),
+        description: "Suggest a unique SKU",
+      },
+    },
+  }),
+  async (c) => {
+    const query = c.req.valid("query");
+    const sku = await suggestSku(query.slug, query.exceptVariantId);
+
+    return c.json({ data: { sku } }, 200);
+  },
+);
+
+productRoutes.openapi(
+  createRoute({
+    method: "post",
+    path: "/admin/products/digital/upload",
+    responses: {
+      201: {
+        content: jsonContent(z.object({ data: uploadDigitalResponseSchema })),
+        description: "Upload a digital product file",
+      },
+    },
+  }),
+  async (c) => {
+    const media = await uploadDigitalAsset(c.req.raw);
+
+    return c.json({ data: media }, 201);
+  },
+);
+
+productRoutes.openapi(
+  createRoute({
+    method: "post",
+    path: "/admin/products/media/upload",
+    responses: {
+      201: {
+        content: jsonContent(z.object({ data: uploadMediaResponseSchema })),
+        description: "Upload a product image",
+      },
+    },
+  }),
+  async (c) => {
+    const media = await uploadProductMedia(c.req.raw);
+
+    return c.json({ data: media }, 201);
   },
 );
 

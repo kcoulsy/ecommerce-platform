@@ -5,6 +5,8 @@ import {
   variantInventory,
   variants,
 } from "@ecommerce-platform/db/schema";
+import { replaceBundleComponents } from "../../catalog/bundles";
+import { replaceVariantPrices } from "../../catalog/variant-prices";
 import { getProductByIdOrSlug } from "../queries/get-product-by-id-or-slug";
 import type { createVariantSchema } from "../routes/schemas";
 import {
@@ -31,6 +33,8 @@ export async function createVariant(productId: string, input: CreateVariantInput
   ).filter((value): value is ValidatedAttributeValue => value !== null);
 
   const variantId = createId("var");
+
+  const product = await getProductByIdOrSlug(productId);
 
   await db.transaction(async (tx) => {
     await tx.insert(variants).values({
@@ -82,6 +86,14 @@ export async function createVariant(productId: string, input: CreateVariantInput
       );
     }
   });
+
+  if (product.kind === "bundle" && input.bundleComponents?.length) {
+    await replaceBundleComponents(variantId, input.bundleComponents);
+  }
+
+  if (input.prices !== undefined) {
+    await replaceVariantPrices(variantId, input.prices);
+  }
 
   await createSearchJob({
     jobType: "variant_reindex",

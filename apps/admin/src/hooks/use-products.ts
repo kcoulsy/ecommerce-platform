@@ -164,6 +164,53 @@ export function useUpdateVariantMutation(productId: string) {
   });
 }
 
+export function useSuggestSkuMutation() {
+  return useMutation({
+    mutationFn: async (input: { slug: string; exceptVariantId?: string }) => {
+      const url = new URL("/v1/admin/products/suggest-sku", baseURL);
+      url.searchParams.set("slug", input.slug);
+      if (input.exceptVariantId) {
+        url.searchParams.set("exceptVariantId", input.exceptVariantId);
+      }
+      const res = await fetch(url, { credentials: "include" });
+      if (!res.ok) throw new Error(await errorMessage(res, `Failed to suggest SKU: ${res.status}`));
+      return res.json() as Promise<{ data: { sku: string } }>;
+    },
+  });
+}
+
+export function useUploadProductMediaMutation() {
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.set("file", file);
+      const res = await fetch(`${baseURL}/v1/admin/products/media/upload`, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      if (!res.ok) throw new Error(await errorMessage(res, `Failed to upload image: ${res.status}`));
+      return res.json() as Promise<{ data: { url: string; storageKey: string } }>;
+    },
+  });
+}
+
+export function useUploadDigitalAssetMutation() {
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.set("file", file);
+      const res = await fetch(`${baseURL}/v1/admin/products/digital/upload`, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      if (!res.ok) throw new Error(await errorMessage(res, `Failed to upload file: ${res.status}`));
+      return res.json() as Promise<{ data: { url: string; storageKey: string; fileName: string } }>;
+    },
+  });
+}
+
 export function useDeactivateVariantMutation(productId: string) {
   const queryClient = useQueryClient();
   return useMutation({

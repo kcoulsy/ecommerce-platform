@@ -22,6 +22,7 @@ import { Route as CategorySlugRouteImport } from './routes/category/$slug'
 import { Route as AccountWishlistRouteImport } from './routes/account/wishlist'
 import { Route as AccountSettingsRouteImport } from './routes/account/settings'
 import { Route as AccountOrdersRouteImport } from './routes/account/orders'
+import { Route as AccountDownloadsRouteImport } from './routes/account/downloads'
 import { Route as CheckoutCheckoutSessionIdCompleteRouteImport } from './routes/checkout/$checkoutSessionId/complete'
 import { Route as AccountOrdersOrderIdRouteImport } from './routes/account/orders/$orderId'
 
@@ -91,6 +92,11 @@ const AccountOrdersRoute = AccountOrdersRouteImport.update({
   path: '/orders',
   getParentRoute: () => AccountRoute,
 } as any)
+const AccountDownloadsRoute = AccountDownloadsRouteImport.update({
+  id: '/downloads',
+  path: '/downloads',
+  getParentRoute: () => AccountRoute,
+} as any)
 const CheckoutCheckoutSessionIdCompleteRoute =
   CheckoutCheckoutSessionIdCompleteRouteImport.update({
     id: '/complete',
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRouteWithChildren
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/account/downloads': typeof AccountDownloadsRoute
   '/account/orders': typeof AccountOrdersRouteWithChildren
   '/account/settings': typeof AccountSettingsRoute
   '/account/wishlist': typeof AccountWishlistRoute
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/account/downloads': typeof AccountDownloadsRoute
   '/account/orders': typeof AccountOrdersRouteWithChildren
   '/account/settings': typeof AccountSettingsRoute
   '/account/wishlist': typeof AccountWishlistRoute
@@ -142,6 +150,7 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRouteWithChildren
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/account/downloads': typeof AccountDownloadsRoute
   '/account/orders': typeof AccountOrdersRouteWithChildren
   '/account/settings': typeof AccountSettingsRoute
   '/account/wishlist': typeof AccountWishlistRoute
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/dashboard'
     | '/login'
+    | '/account/downloads'
     | '/account/orders'
     | '/account/settings'
     | '/account/wishlist'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/login'
+    | '/account/downloads'
     | '/account/orders'
     | '/account/settings'
     | '/account/wishlist'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/checkout'
     | '/dashboard'
     | '/login'
+    | '/account/downloads'
     | '/account/orders'
     | '/account/settings'
     | '/account/wishlist'
@@ -308,6 +320,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountOrdersRouteImport
       parentRoute: typeof AccountRoute
     }
+    '/account/downloads': {
+      id: '/account/downloads'
+      path: '/downloads'
+      fullPath: '/account/downloads'
+      preLoaderRoute: typeof AccountDownloadsRouteImport
+      parentRoute: typeof AccountRoute
+    }
     '/checkout/$checkoutSessionId/complete': {
       id: '/checkout/$checkoutSessionId/complete'
       path: '/complete'
@@ -338,6 +357,7 @@ const AccountOrdersRouteWithChildren = AccountOrdersRoute._addFileChildren(
 )
 
 interface AccountRouteChildren {
+  AccountDownloadsRoute: typeof AccountDownloadsRoute
   AccountOrdersRoute: typeof AccountOrdersRouteWithChildren
   AccountSettingsRoute: typeof AccountSettingsRoute
   AccountWishlistRoute: typeof AccountWishlistRoute
@@ -345,6 +365,7 @@ interface AccountRouteChildren {
 }
 
 const AccountRouteChildren: AccountRouteChildren = {
+  AccountDownloadsRoute: AccountDownloadsRoute,
   AccountOrdersRoute: AccountOrdersRouteWithChildren,
   AccountSettingsRoute: AccountSettingsRoute,
   AccountWishlistRoute: AccountWishlistRoute,

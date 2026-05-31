@@ -1,5 +1,24 @@
+import { defaultSku } from "@ecommerce-platform/shared/sku";
 import { useMemo, useState, type FormEvent } from "react";
 import { z } from "zod";
+import { BundleComponentsEditor } from "@/components/bundle-components-editor";
+import { ProductDigitalAssetsEditor } from "@/components/product-digital-assets-editor";
+import { ProductMediaUploader } from "@/components/product-media-uploader";
+import { RichTextEditor } from "@/components/rich-text-editor";
+import { SkuField } from "@/components/sku-field";
+import { VariantPriceRulesEditor } from "@/components/variant-price-rules-editor";
+import {
+  amountToCents,
+  centsToAmount,
+  defaultFlagsForKind,
+  priceRuleFromApi,
+  priceRuleToPayload,
+  toOptionalInteger,
+  type BundleComponentFormValue,
+  type DigitalAssetFormValue,
+  type ProductKind,
+  type VariantPriceRuleFormValue,
+} from "@/lib/catalog-form";
 import {
   useAttributeOptionsQuery,
   useAttributesQuery,
@@ -14,10 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Trash2Icon } from "lucide-react";
-
 type ProductStatus = "draft" | "active" | "archived";
-type ProductKind = "physical" | "digital" | "service";
 
 export type ProductFormPayload = {
   name: string;
@@ -38,6 +54,13 @@ export type ProductFormPayload = {
   categoryIds: string[];
   collectionIds: string[];
   attributes: ProductAttributePayload[];
+  digitalAssets: Array<{
+    name: string;
+    url: string;
+    deliveryType: "download" | "url" | "license";
+    sortOrder: number;
+    maxDownloads?: number | null;
+  }>;
   variants: ProductVariantPayload[];
 };
 
@@ -68,6 +91,7 @@ type ProductFormValues = {
   categoryIds: string[];
   collectionIds: string[];
   attributes: ProductAttributeFormValue[];
+  digitalAssets: DigitalAssetFormValue[];
   defaultVariant: ProductVariantFormValue;
 };
 
@@ -92,6 +116,21 @@ type ProductVariantPayload = {
   isDefault: boolean;
   attributes: Array<{ attributeId: string; optionId: string }>;
   attributeOverrides: ProductAttributePayload[];
+  bundleComponents?: Array<{
+    componentVariantId: string;
+    quantity: number;
+    sortOrder?: number;
+  }>;
+  prices?: Array<{
+    currency: string;
+    countryCode?: string;
+    minQuantity: number;
+    price: number;
+    compareAtPrice?: number;
+    startsAt?: string;
+    endsAt?: string;
+    priority: number;
+  }>;
   inventory: {
     quantityOnHand: number;
     quantityReserved: number;
@@ -113,6 +152,8 @@ type ProductVariantFormValue = {
   quantityOnHand: string;
   quantityReserved: string;
   lowStockThreshold: string;
+  bundleComponents: BundleComponentFormValue[];
+  priceRules: VariantPriceRuleFormValue[];
 };
 
 type ProductFormProps = {
@@ -135,7 +176,16 @@ const productSchema = z.object({
   slug: z.string().min(1, "Slug is required").max(180, "Slug must be 180 characters or less"),
   description: z.string().max(10000, "Description must be 10,000 characters or less").optional(),
   productTypeId: z.string().nullable().optional(),
-  kind: z.enum(["physical", "digital", "service"]),
+  kind: z.enum(["physical", "digital", "service", "bundle"]),
+  digitalAssets: z.array(
+    z.object({
+      name: z.string().min(1),
+      url: z.string().url(),
+      deliveryType: z.enum(["download", "url", "license"]),
+      sortOrder: z.number().int().min(0),
+      maxDownloads: z.number().int().min(1).nullable().optional(),
+    }),
+  ),
   requiresShipping: z.boolean(),
   trackInventory: z.boolean(),
   status: z.enum(["draft", "active", "archived"]),
@@ -176,6 +226,29 @@ const productSchema = z.object({
         inventoryPolicy: z.enum(["deny_when_out_of_stock", "allow_backorder"]),
         lowStockThreshold: z.number().int().min(0),
       }),
+      bundleComponents: z
+        .array(
+          z.object({
+            componentVariantId: z.string().min(1),
+            quantity: z.number().int().min(1),
+            sortOrder: z.number().int().min(0).optional(),
+          }),
+        )
+        .optional(),
+      prices: z
+        .array(
+          z.object({
+            currency: z.string().length(3),
+            countryCode: z.string().length(2).optional(),
+            minQuantity: z.number().int().min(1),
+            price: z.number().int().min(0),
+            compareAtPrice: z.number().int().min(0).optional(),
+            startsAt: z.string().optional(),
+            endsAt: z.string().optional(),
+            priority: z.number().int().min(0),
+          }),
+        )
+        .optional(),
     }),
   ),
 });
@@ -225,6 +298,13 @@ function toInitialValues(product?: any): ProductFormValues {
     categoryIds: product?.categories?.map((item: any) => String(item.id)) ?? [],
     collectionIds: product?.collections?.map((item: any) => String(item.id)) ?? [],
     attributes: Array.from(attributeValues.values()),
+    digitalAssets:
+      product?.digitalAssets?.map((asset: any) => ({
+        name: asset.name ?? "",
+        url: asset.url ?? "",
+        deliveryType: asset.deliveryType ?? "download",
+        maxDownloads: asset.maxDownloads == null ? "" : String(asset.maxDownloads),
+      })) ?? [],
     defaultVariant: toInitialDefaultVariant(product),
   };
 }
@@ -255,7 +335,18 @@ function toPayload(values: ProductFormValues, attributeDefinitions: any[]): Prod
     attributes: values.attributes.map((attribute) =>
       toAttributePayload(attribute, definitionsById.get(attribute.attributeId)),
     ),
-    variants: [toDefaultVariantPayload(values.defaultVariant)],
+    digitalAssets: values.digitalAssets
+      .filter((asset) => asset.name.trim() && asset.url.trim())
+      .map((asset, index) => ({
+        name: asset.name.trim(),
+        url: asset.url.trim(),
+        deliveryType: asset.deliveryType,
+        sortOrder: index,
+        maxDownloads: asset.maxDownloads.trim()
+          ? Number(asset.maxDownloads)
+          : null,
+      })),
+    variants: [toDefaultVariantPayload(values.defaultVariant, values.kind)],
   };
 }
 
@@ -281,10 +372,25 @@ function toInitialDefaultVariant(product?: any): ProductVariantFormValue {
       variant?.inventory?.quantityReserved == null ? "0" : String(variant.inventory.quantityReserved),
     lowStockThreshold:
       variant?.inventory?.lowStockThreshold == null ? "0" : String(variant.inventory.lowStockThreshold),
+    bundleComponents:
+      variant?.bundleComponents?.map((component: any) => ({
+        componentVariantId: component.componentVariantId,
+        quantity: String(component.quantity ?? 1),
+        componentSku: component.componentSku ?? null,
+        componentProductName: component.componentProductName ?? null,
+      })) ?? [],
+    priceRules: variant?.prices?.map(priceRuleFromApi) ?? [],
   };
 }
 
-function toDefaultVariantPayload(value: ProductVariantFormValue): ProductVariantPayload {
+function toDefaultVariantPayload(
+  value: ProductVariantFormValue,
+  kind: ProductKind,
+): ProductVariantPayload {
+  const priceRules = value.priceRules
+    .map(priceRuleToPayload)
+    .filter((rule): rule is NonNullable<typeof rule> => rule != null);
+
   return {
     id: value.id,
     sku: value.sku.trim(),
@@ -304,6 +410,15 @@ function toDefaultVariantPayload(value: ProductVariantFormValue): ProductVariant
       inventoryPolicy: value.inventoryPolicy,
       lowStockThreshold: toOptionalInteger(value.lowStockThreshold, 0) ?? 0,
     },
+    bundleComponents:
+      kind === "bundle"
+        ? value.bundleComponents.map((component, index) => ({
+            componentVariantId: component.componentVariantId,
+            quantity: toOptionalInteger(component.quantity, 1) ?? 1,
+            sortOrder: index,
+          }))
+        : undefined,
+    prices: priceRules.length > 0 ? priceRules : undefined,
   };
 }
 
@@ -344,33 +459,7 @@ function toggleId(ids: string[], id: string, checked: boolean) {
   return ids.filter((value) => value !== id);
 }
 
-function amountToCents(value: string) {
-  const trimmed = value.trim();
-  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
-  return Math.round(Number(trimmed) * 100);
-}
-
-function centsToAmount(value: number) {
-  return (value / 100).toFixed(2);
-}
-
-function toOptionalInteger(value: string, fallback?: number) {
-  const trimmed = value.trim();
-  if (!trimmed && fallback !== undefined) return fallback;
-  if (!trimmed) return undefined;
-  const number = Number(trimmed);
-  return Number.isInteger(number) && number >= 0 ? number : null;
-}
-
-function defaultSku(slug: string) {
-  return slug
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 120);
-}
-
-function validateDefaultVariant(value: ProductVariantFormValue) {
+function validateDefaultVariant(value: ProductVariantFormValue, kind: ProductKind) {
   const errors: string[] = [];
   if (!value.sku.trim()) errors.push("Default SKU is required.");
   if (amountToCents(value.price) == null) errors.push("Price must be a valid amount.");
@@ -380,16 +469,29 @@ function validateDefaultVariant(value: ProductVariantFormValue) {
   if (!/^[A-Z]{3}$/.test(value.currency.trim().toUpperCase())) {
     errors.push("Currency must be a 3-letter code.");
   }
-  for (const [label, currentValue] of [
-    ["weight", value.weightGrams],
-    ["quantity on hand", value.quantityOnHand],
-    ["quantity reserved", value.quantityReserved],
-    ["low stock threshold", value.lowStockThreshold],
-  ]) {
-    if (toOptionalInteger(currentValue, label === "weight" ? undefined : 0) == null) {
-      errors.push(`${label} must be 0 or greater.`);
+  if (kind !== "bundle") {
+    for (const [label, currentValue] of [
+      ["weight", value.weightGrams],
+      ["quantity on hand", value.quantityOnHand],
+      ["quantity reserved", value.quantityReserved],
+      ["low stock threshold", value.lowStockThreshold],
+    ]) {
+      if (toOptionalInteger(currentValue, label === "weight" ? undefined : 0) == null) {
+        errors.push(`${label} must be 0 or greater.`);
+      }
     }
   }
+
+  if (kind === "bundle" && value.bundleComponents.length === 0) {
+    errors.push("Bundle products must include at least one component.");
+  }
+
+  for (const [index, rule] of value.priceRules.entries()) {
+    if (amountToCents(rule.price) == null) {
+      errors.push(`Price rule ${index + 1} must have a valid price.`);
+    }
+  }
+
   return errors;
 }
 
@@ -403,6 +505,8 @@ export function ProductForm({
 }: ProductFormProps) {
   const [values, setValues] = useState<ProductFormValues>(() => toInitialValues(initialProduct));
   const [errors, setErrors] = useState<string[]>([]);
+  const [isMediaUploading, setIsMediaUploading] = useState(false);
+  const [isDigitalUploading, setIsDigitalUploading] = useState(false);
   const categoriesQuery = useCategoriesQuery();
   const collectionsQuery = useCollectionsQuery();
   const attributesQuery = useAttributesQuery();
@@ -432,7 +536,11 @@ export function ProductForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const amountErrors = validateDefaultVariant(values.defaultVariant);
+    if (isMediaUploading || isDigitalUploading) {
+      setErrors(["Wait for uploads to finish before saving."]);
+      return;
+    }
+    const amountErrors = validateDefaultVariant(values.defaultVariant, values.kind);
     if (amountErrors.length > 0) {
       setErrors(amountErrors);
       return;
@@ -465,8 +573,26 @@ export function ProductForm({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
               <CardTitle>Product Details</CardTitle>
+              <div className="w-full space-y-2 md:w-48">
+                <Label htmlFor="status">Status</Label>
+                <Select
+                  value={values.status}
+                  onValueChange={(status) =>
+                    setValues((current) => ({ ...current, status: status as ProductStatus }))
+                  }
+                >
+                  <SelectTrigger id="status" className="w-full">
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="archived">Archived</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
@@ -495,17 +621,6 @@ export function ProductForm({
                     }
                   />
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea
-                  id="description"
-                  value={values.description}
-                  onChange={(event) =>
-                    setValues((current) => ({ ...current, description: event.target.value }))
-                  }
-                />
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
@@ -549,14 +664,16 @@ export function ProductForm({
                   <Label htmlFor="kind">Kind</Label>
                   <Select
                     value={values.kind}
-                    onValueChange={(kind) =>
+                    onValueChange={(kind) => {
+                      const nextKind = kind as ProductKind;
+                      const defaults = defaultFlagsForKind(nextKind);
                       setValues((current) => ({
                         ...current,
-                        kind: kind as ProductKind,
-                        requiresShipping: kind === "physical" ? current.requiresShipping : false,
-                        trackInventory: kind === "service" ? false : current.trackInventory,
-                      }))
-                    }
+                        kind: nextKind,
+                        requiresShipping: defaults.requiresShipping,
+                        trackInventory: defaults.trackInventory,
+                      }));
+                    }}
                   >
                     <SelectTrigger id="kind" className="w-full">
                       <SelectValue />
@@ -565,6 +682,7 @@ export function ProductForm({
                       <SelectItem value="physical">Physical</SelectItem>
                       <SelectItem value="digital">Digital</SelectItem>
                       <SelectItem value="service">Service</SelectItem>
+                      <SelectItem value="bundle">Bundle</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -591,28 +709,75 @@ export function ProductForm({
                 </label>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="status">Status</Label>
-                <Select
-                  value={values.status}
-                  onValueChange={(status) =>
-                    setValues((current) => ({ ...current, status: status as ProductStatus }))
-                  }
-                >
-                  <SelectTrigger id="status" className="w-full md:w-48">
-                    <SelectValue placeholder="Select status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="draft">Draft</SelectItem>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="archived">Archived</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
             </CardContent>
           </Card>
 
+          <Card>
+            <CardHeader>
+              <CardTitle>Description</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <RichTextEditor
+                id="description"
+                value={values.description}
+                onChange={(description) => setValues((current) => ({ ...current, description }))}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Media ({assignedCounts.media})</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ProductMediaUploader
+                media={values.media}
+                onChange={(media) => setValues((current) => ({ ...current, media }))}
+                onUploadingChange={setIsMediaUploading}
+              />
+            </CardContent>
+          </Card>
+
+          {(values.kind === "digital" || values.kind === "service") && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Digital assets ({values.digitalAssets.length})</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ProductDigitalAssetsEditor
+                  assets={values.digitalAssets}
+                  onChange={(digitalAssets) =>
+                    setValues((current) => ({ ...current, digitalAssets }))
+                  }
+                  onUploadingChange={setIsDigitalUploading}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          {values.kind === "bundle" && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Bundle contents</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <BundleComponentsEditor
+                  components={values.defaultVariant.bundleComponents}
+                  excludeProductId={initialProduct?.id}
+                  onChange={(bundleComponents) =>
+                    setValues((current) => ({
+                      ...current,
+                      defaultVariant: { ...current.defaultVariant, bundleComponents },
+                    }))
+                  }
+                />
+              </CardContent>
+            </Card>
+          )}
+
           <DefaultVariantCard
+            slug={values.slug}
+            kind={values.kind}
             value={values.defaultVariant}
             trackInventory={values.trackInventory}
             onChange={(defaultVariant) =>
@@ -649,96 +814,6 @@ export function ProductForm({
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Media ({assignedCounts.media})</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {values.media.map((item, index) => (
-                <div key={index} className="grid gap-2 border p-3 md:grid-cols-[1fr_1fr_90px_auto]">
-                  <div className="space-y-2">
-                    <Label htmlFor={`media-url-${index}`}>URL</Label>
-                    <Input
-                      id={`media-url-${index}`}
-                      value={item.url}
-                      onChange={(event) =>
-                        setValues((current) => ({
-                          ...current,
-                          media: current.media.map((media, mediaIndex) =>
-                            mediaIndex === index ? { ...media, url: event.target.value } : media,
-                          ),
-                        }))
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`media-alt-${index}`}>Alt Text</Label>
-                    <Input
-                      id={`media-alt-${index}`}
-                      value={item.alt}
-                      onChange={(event) =>
-                        setValues((current) => ({
-                          ...current,
-                          media: current.media.map((media, mediaIndex) =>
-                            mediaIndex === index ? { ...media, alt: event.target.value } : media,
-                          ),
-                        }))
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`media-sort-${index}`}>Sort</Label>
-                    <Input
-                      id={`media-sort-${index}`}
-                      type="number"
-                      min={0}
-                      value={item.sortOrder}
-                      onChange={(event) =>
-                        setValues((current) => ({
-                          ...current,
-                          media: current.media.map((media, mediaIndex) =>
-                            mediaIndex === index
-                              ? { ...media, sortOrder: event.target.value }
-                              : media,
-                          ),
-                        }))
-                      }
-                    />
-                  </div>
-                  <div className="flex items-end">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() =>
-                        setValues((current) => ({
-                          ...current,
-                          media: current.media.filter((_, mediaIndex) => mediaIndex !== index),
-                        }))
-                      }
-                    >
-                      <Trash2Icon />
-                      <span className="sr-only">Remove media</span>
-                    </Button>
-                  </div>
-                </div>
-              ))}
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  setValues((current) => ({
-                    ...current,
-                    media: [...current.media, { url: "", alt: "", sortOrder: String(current.media.length) }],
-                  }))
-                }
-              >
-                Add Media
-              </Button>
-            </CardContent>
-          </Card>
         </div>
 
         <div className="space-y-4">
@@ -796,7 +871,7 @@ export function ProductForm({
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting || isMediaUploading || isDigitalUploading}>
           {isSubmitting ? submittingLabel : submitLabel}
         </Button>
       </div>
@@ -842,10 +917,14 @@ function AssignmentCard({
 }
 
 function DefaultVariantCard({
+  slug,
+  kind,
   value,
   trackInventory,
   onChange,
 }: {
+  slug: string;
+  kind: ProductKind;
   value: ProductVariantFormValue;
   trackInventory: boolean;
   onChange: (value: ProductVariantFormValue) => void;
@@ -857,12 +936,14 @@ function DefaultVariantCard({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-4 md:grid-cols-3">
-          <div className="space-y-2">
-            <Label htmlFor="default-sku">Default SKU</Label>
-            <Input
+          <div className="md:col-span-3">
+            <SkuField
               id="default-sku"
+              label="Default SKU"
+              slug={slug}
               value={value.sku}
-              onChange={(event) => onChange({ ...value, sku: event.target.value })}
+              exceptVariantId={value.id}
+              onChange={(sku) => onChange({ ...value, sku })}
             />
           </div>
           <div className="space-y-2">
@@ -892,16 +973,18 @@ function DefaultVariantCard({
               onChange={(event) => onChange({ ...value, compareAtPrice: event.target.value })}
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="default-weight">Weight Grams</Label>
-            <Input
-              id="default-weight"
-              type="number"
-              min={0}
-              value={value.weightGrams}
-              onChange={(event) => onChange({ ...value, weightGrams: event.target.value })}
-            />
-          </div>
+          {kind !== "bundle" ? (
+            <div className="space-y-2">
+              <Label htmlFor="default-weight">Weight Grams</Label>
+              <Input
+                id="default-weight"
+                type="number"
+                min={0}
+                value={value.weightGrams}
+                onChange={(event) => onChange({ ...value, weightGrams: event.target.value })}
+              />
+            </div>
+          ) : null}
           <div className="space-y-2">
             <Label htmlFor="default-policy">Inventory Policy</Label>
             <Select
@@ -924,7 +1007,16 @@ function DefaultVariantCard({
           </div>
         </div>
 
-        {trackInventory && (
+        <div className="space-y-2">
+          <Label>Price rules</Label>
+          <VariantPriceRulesEditor
+            rules={value.priceRules}
+            defaultCurrency={value.currency}
+            onChange={(priceRules) => onChange({ ...value, priceRules })}
+          />
+        </div>
+
+        {trackInventory && kind !== "bundle" && (
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="default-on-hand">Quantity On Hand</Label>

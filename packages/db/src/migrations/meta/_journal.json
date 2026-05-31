@@ -113,6 +113,20 @@
       "when": 1779717794230,
       "tag": "0015_amusing_captain_stacy",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1779800000000,
+      "tag": "0016_catalog_extensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1779946199015,
+      "tag": "0017_freezing_prodigy",
+      "breakpoints": true
     }
   ]
 }

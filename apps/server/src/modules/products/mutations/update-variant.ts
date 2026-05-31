@@ -1,7 +1,9 @@
 import { db } from "@ecommerce-platform/db";
-import { variantAttributeOverrides, variantAttributeValues, variants } from "@ecommerce-platform/db/schema";
+import { products, variantAttributeOverrides, variantAttributeValues, variants } from "@ecommerce-platform/db/schema";
 import { eq } from "drizzle-orm";
 import { notFound } from "../../../lib/api-error";
+import { replaceBundleComponents } from "../../catalog/bundles";
+import { replaceVariantPrices } from "../../catalog/variant-prices";
 import { getProductByIdOrSlug } from "../queries/get-product-by-id-or-slug";
 import type { updateVariantSchema } from "../routes/schemas";
 import {
@@ -38,6 +40,12 @@ export async function updateVariant(variantId: string, input: UpdateVariantInput
         (value): value is ValidatedAttributeValue => value !== null,
       )
     : undefined;
+
+  const [productRow] = await db
+    .select({ kind: products.kind })
+    .from(products)
+    .where(eq(products.id, existing.productId))
+    .limit(1);
 
   await db.transaction(async (tx) => {
     await tx
@@ -93,6 +101,14 @@ export async function updateVariant(variantId: string, input: UpdateVariantInput
       }
     }
   });
+
+  if (productRow?.kind === "bundle" && input.bundleComponents !== undefined) {
+    await replaceBundleComponents(variantId, input.bundleComponents);
+  }
+
+  if (input.prices !== undefined) {
+    await replaceVariantPrices(variantId, input.prices);
+  }
 
   await createSearchJob({
     jobType: "variant_reindex",

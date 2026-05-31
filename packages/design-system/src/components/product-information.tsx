@@ -10,6 +10,7 @@ import {
   AccordionTrigger,
   AccordionPanel,
 } from "../primitives/accordion";
+import { sanitizeProductDescription } from "../lib/sanitize-html";
 import { ProductGallery } from "./product-gallery";
 import type { ProductCardProduct } from "./product-card";
 
@@ -204,9 +205,12 @@ export function ProductInformation({
           <AccordionItem value="description">
             <AccordionTrigger>Description</AccordionTrigger>
             <AccordionPanel>
-              <p className="leading-relaxed text-muted-foreground">
-                {product.description}
-              </p>
+              <div
+                className="prose prose-sm max-w-none leading-relaxed text-muted-foreground dark:prose-invert"
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeProductDescription(product.description),
+                }}
+              />
             </AccordionPanel>
           </AccordionItem>
 

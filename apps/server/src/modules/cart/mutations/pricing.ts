@@ -14,14 +14,19 @@ export async function refreshCartPricing(cart: CartView) {
   let currency = cart.items[0]?.currency ?? cart.currency;
 
   for (const item of cart.items) {
-    const purchasable = await assertVariantQuantityAvailable(item.variantId, item.quantity);
+    const purchasable = await assertVariantQuantityAvailable(item.variantId, item.quantity, {
+      countryCode: cart.shippingAddress?.country,
+    });
 
     if (purchasable.variant.currency !== currency) {
       throw conflict("CART_CURRENCY_CONFLICT", "Cart items must use the same currency");
     }
 
     currency = purchasable.variant.currency;
-    const snapshot = await snapshotForVariant(item.variantId);
+    const snapshot = await snapshotForVariant(item.variantId, {
+      countryCode: cart.shippingAddress?.country,
+      quantity: item.quantity,
+    });
 
     if (
       item.unitPrice !== snapshot.variant.price ||

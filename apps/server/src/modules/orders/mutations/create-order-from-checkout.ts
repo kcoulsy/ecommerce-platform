@@ -8,10 +8,14 @@ import {
   orderItems,
   orders,
   paymentAttempts,
+  products,
   promotionCoupons,
   promotions,
   variantInventory,
+  variants,
 } from "@ecommerce-platform/db/schema";
+import { commitBundleComponentInventory } from "../../catalog/bundles";
+import { grantDigitalEntitlementsForOrder } from "../../catalog/digital-entitlements";
 import { and, eq, sql } from "drizzle-orm";
 import { conflict } from "../../../lib/api-error";
 import { assertCheckoutSessionCanBecomeOrder } from "../../checkout/mutations/helpers";
@@ -100,42 +104,56 @@ export async function createOrderFromCheckoutSession(
     );
 
     for (const item of session.items) {
-      if (!item.reservationId) {
+      const [line] = await tx
+        .select({
+          kind: products.kind,
+          trackInventory: products.trackInventory,
+        })
+        .from(variants)
+        .innerJoin(products, eq(products.id, variants.productId))
+        .where(eq(variants.id, item.variantId))
+        .limit(1);
+
+      if (item.reservationId) {
+        const [reservation] = await tx
+          .update(inventoryReservations)
+          .set({
+            status: "committed",
+            orderId,
+          })
+          .where(
+            and(
+              eq(inventoryReservations.id, item.reservationId),
+              eq(inventoryReservations.status, "reserved"),
+            ),
+          )
+          .returning();
+
+        if (!reservation) {
+          throw conflict(
+            "INVENTORY_RESERVATION_CONFLICT",
+            "Inventory reservation is no longer available",
+          );
+        }
+
+        await tx
+          .update(variantInventory)
+          .set({
+            quantityReserved: sql`max(${variantInventory.quantityReserved} - ${item.quantity}, 0)`,
+            quantityOnHand: sql`${variantInventory.quantityOnHand} - ${item.quantity}`,
+          })
+          .where(eq(variantInventory.variantId, item.variantId));
+      } else if (line?.kind === "bundle") {
+        await commitBundleComponentInventory(item.variantId, item.quantity, tx);
+      } else if (line?.trackInventory) {
         throw conflict(
           "CHECKOUT_SESSION_RESERVATION_CONFLICT",
           "Checkout session item is missing an inventory reservation",
         );
       }
-
-      const [reservation] = await tx
-        .update(inventoryReservations)
-        .set({
-          status: "committed",
-          orderId,
-        })
-        .where(
-          and(
-            eq(inventoryReservations.id, item.reservationId),
-            eq(inventoryReservations.status, "reserved"),
-          ),
-        )
-        .returning();
-
-      if (!reservation) {
-        throw conflict(
-          "INVENTORY_RESERVATION_CONFLICT",
-          "Inventory reservation is no longer available",
-        );
-      }
-
-      await tx
-        .update(variantInventory)
-        .set({
-          quantityReserved: sql`max(${variantInventory.quantityReserved} - ${item.quantity}, 0)`,
-          quantityOnHand: sql`${variantInventory.quantityOnHand} - ${item.quantity}`,
-        })
-        .where(eq(variantInventory.variantId, item.variantId));
     }
+
+    await grantDigitalEntitlementsForOrder(orderId, session.userId, tx);
 
     await tx
       .update(checkoutSessions)
